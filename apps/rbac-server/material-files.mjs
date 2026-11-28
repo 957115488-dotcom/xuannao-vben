@@ -20,12 +20,13 @@ export function validMaterialSignature(buffer, mimeType) {
   if (mimeType === 'image/png') return starts(0, [137, 80, 78, 71, 13, 10, 26, 10]);
   return mimeType === 'image/webp' && starts(0, [82, 73, 70, 70]) && starts(8, [87, 69, 66, 80]);
 }
-export async function receiveMaterial(req, actor) {
+export async function receiveMaterial(req, actor, options = {}) {
   let name;
   try { name = decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch { fail(400, '资料名称无效'); }
   const mimeType = String(req.headers['content-type'] || '').split(';')[0];
   if (!name || name.length > 200 || /[\\/\0]/.test(name)) fail(400, '资料名称无效');
-  if (!types.has(mimeType)) fail(400, '入职资料仅支持 PDF、JPG、PNG 或 WEBP');
+  const businessTypes = new Set(['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain', 'text/csv']);
+  if (!types.has(mimeType) && !(options.business && businessTypes.has(mimeType))) fail(400, '入职资料仅支持 PDF、JPG、PNG 或 WEBP');
   if (Number(req.headers['content-length']) > MAX_MATERIAL_SIZE) fail(413, '单个入职资料不能超过 50MB');
   mkdirSync(directory, { recursive: true });
   const id = randomUUID(), target = paths(id);
@@ -39,7 +40,8 @@ export async function receiveMaterial(req, actor) {
   try {
     await pipeline(req, limit, createWriteStream(target.file, { flags: 'wx' }));
     if (tooLarge) fail(413, '单个入职资料不能超过 50MB');
-    if (!size || !validMaterialSignature(header, mimeType)) fail(400, '入职资料内容与格式不匹配');
+    const businessSignature = options.business && businessTypes.has(mimeType) && (mimeType.startsWith('text/') ? !header.includes(0) : header[0] === 80 && header[1] === 75 && header[2] === 3 && header[3] === 4);
+    if (!size || (!validMaterialSignature(header, mimeType) && !businessSignature)) fail(400, '入职资料内容与格式不匹配');
     writeFileSync(target.meta, JSON.stringify({ id, tenantId: actor.tenantId, uploaderId: actor.id, name, mimeType, size }), { flag: 'wx' });
     return { uploadId: id };
   } catch (error) {

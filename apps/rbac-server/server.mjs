@@ -1,4 +1,6 @@
 import http from 'node:http';
+import { handleBusiness } from './business.mjs';
+import { BUSINESS_TYPES, BUSINESS_FIELDS, BUSINESS_ACTIONS, migrateBusiness } from './business-model.mjs';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -56,6 +58,7 @@ function validationResource(state, user, data) {
 export function createApp({ dbPath } = {}) {
   const store = openStore(dbPath);
   migrateOa(store);
+  migrateBusiness(store);
   const loginAttempt = {
     clear: store.db.prepare('DELETE FROM login_attempts WHERE key=?'),
     get: store.db.prepare('SELECT count, until FROM login_attempts WHERE key=?'),
@@ -86,7 +89,7 @@ export function createApp({ dbPath } = {}) {
       // Only local development origins; there is deliberately no permissive CORS.
       if (req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1):(5777|7132)$/.test(req.headers.origin)) fail(403, '请求来源不允许');
       let body = {};
-      if (['POST', 'PUT', 'PATCH'].includes(method) && path !== '/api/oa/material-uploads') {
+      if (['POST', 'PUT', 'PATCH'].includes(method) && !['/api/oa/material-uploads', '/api/business/material-uploads'].includes(path)) {
         const chunks = []; let length = 0;
         for await (const c of req) { length += c.length; if (length > 12 * 1024 * 1024) fail(413, '请求过大'); chunks.push(c); }
         if (length) { try { body = JSON.parse(Buffer.concat(chunks).toString()); } catch { fail(400, 'JSON 格式错误'); } }
@@ -129,6 +132,12 @@ export function createApp({ dbPath } = {}) {
       const session = token && store.db.prepare('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(token), Date.now());
       actor = session && state.users.find(u => u.id === session.userId && u.enabled);
       if (!actor) fail(401, '请重新登录');
+      if (path === '/api/business/material-uploads' && method === 'POST') {
+        const allowed = isAdmin(state, actor) || userRoles(state, actor).some(role => BUSINESS_TYPES.some(type => { const policy = role.policies?.[type]; return policy?.scope !== 'none' && policy?.fields?.files?.read === 'full' && policy?.fields?.files?.write && policy.actions?.some(action => ['create', 'update'].includes(action)); }));
+        if (!allowed) fail(403, '没有上传业务附件的权限');
+        pruneMaterialFiles(state.attachments);
+        return send(await receiveMaterial(req, actor, { business: true }));
+      }
       const materialUploadMatch = /^\/api\/oa\/material-uploads\/([a-f0-9-]{36})$/.exec(path);
       if ((path === '/api/oa/material-uploads' && method === 'POST') || (materialUploadMatch && method === 'DELETE')) {
         const allowed = isAdmin(state, actor) || userRoles(state, actor).some((role) =>
@@ -151,10 +160,11 @@ export function createApp({ dbPath } = {}) {
       const admin = isAdmin(state, actor);
       const sameTenant = items => items.filter(i => i.tenantId === actor.tenantId);
       const own = (table, id) => { const item = state[table].find(i => i.id === id && i.tenantId === actor.tenantId); if (!item) fail(404, '记录不存在'); return item; };
-      if (path === '/api/user/info' && method === 'GET') return send({ ...safeUser(actor), userId: actor.id, roles: userRoles(state, actor).map(r => r.id), desc: 'RBAC 数据权限', homePath: '/rbac/resources', avatar: '' });
+      if (path === '/api/user/info' && method === 'GET') return send({ ...safeUser(actor), userId: actor.id, roles: userRoles(state, actor).map(r => r.id), desc: 'RBAC 数据权限', homePath: '/workbench', avatar: '' });
       if (path === '/api/auth/codes' && method === 'GET') return send(admin ? ['rbac:manage'] : ['resource:read']);
       if (path === '/api/menu/all' && method === 'GET') return send(rbacMenus(isAdmin(state, actor)));
       if (handleOa({ path, method, body, url, state, actor, store, send })) return;
+      if (handleBusiness({ path, method, body, url, state, actor, store, send })) return;
       if (path === '/api/rbac/context' && method === 'GET') {
         const createFields = Object.fromEntries(TYPES.map(type => {
           const candidate = { type, ownerId: actor.id, deptId: actor.deptId, tenantId: actor.tenantId };
@@ -165,7 +175,7 @@ export function createApp({ dbPath } = {}) {
           depts: sameTenant(state.depts).map(d => ({ id: d.id, name: d.name, parentId: d.parentId })),
           users: admin ? sameTenant(state.users).map(safeUser) : [{ id: actor.id, realName: actor.realName }],
           roles: admin ? sameTenant(state.roles) : [], grants: admin ? sameTenant(state.grants) : [],
-          resourceOptions: admin ? sameTenant([...state.resources, ...state.employees, ...state.attendance, ...state.leaves]).map(r => ({ id: r.id, type: r.type, name: OA_TYPES.includes(r.type) ? `${effectiveOaRow(state, r).name} · ${r.employeeNo || r.workDate || r.startAt}` : r.name })) : [],
+          resourceOptions: admin ? sameTenant([...state.resources, ...state.employees, ...state.attendance, ...state.leaves, ...state.hr_records.filter(row => BUSINESS_TYPES.includes(row.type))]).map(r => ({ id: r.id, type: r.type, name: OA_TYPES.includes(r.type) ? `${effectiveOaRow(state, r).name} · ${r.employeeNo || r.workDate || r.startAt}` : r.name })) : [],
         });
       }
       if (path === '/api/rbac/resources' && method === 'GET' || path === '/api/rbac/resources/export' && method === 'GET') {
@@ -227,8 +237,8 @@ export function createApp({ dbPath } = {}) {
       if (existing?.system || existing?.id === 'u-vben' || existing?.id === 'company') fail(400, '内置管理员、管理员角色和根部门受保护');
       if (method === 'DELETE' && id) {
         if (table === 'roles' && state.users.some(u => u.roleIds.includes(id))) fail(409, '角色仍分配给用户，请先解除关联');
-        if (table === 'users' && (id === actor.id || [...state.resources, ...state.employees, ...state.attendance, ...state.leaves].some(r => r.ownerId === id))) fail(409, '不能删除自己或仍持有资源、员工档案的用户，可停用该用户');
-        if (table === 'depts' && (state.depts.some(d => d.parentId === id) || state.users.some(u => u.deptId === id) || state.employees.some(employee => employee.deptId === id) || state.resources.some(r => r.deptId === id) || state.roles.some(r => Object.values(r.policies).some(p => p.deptIds?.includes(id))))) fail(409, '部门仍被引用，不能删除');
+        if (table === 'users' && (id === actor.id || [...state.resources, ...state.employees, ...state.attendance, ...state.leaves, ...state.hr_records.filter(row => BUSINESS_TYPES.includes(row.type))].some(r => r.ownerId === id))) fail(409, '不能删除自己或仍持有资源、员工档案的用户，可停用该用户');
+        if (table === 'depts' && (state.depts.some(d => d.parentId === id) || state.users.some(u => u.deptId === id) || state.employees.some(employee => employee.deptId === id) || state.resources.some(r => r.deptId === id) || state.hr_records.some(r => BUSINESS_TYPES.includes(r.type) && r.deptId === id) || state.roles.some(r => Object.values(r.policies).some(p => p.deptIds?.includes(id))))) fail(409, '部门仍被引用，不能删除');
         store.transaction(() => { store.remove(table, id); if (['users', 'roles'].includes(table)) state.grants.filter(g => g.subjectType === (table === 'users' ? 'user' : 'role') && g.subjectId === id).forEach(g => store.remove('grants', g.id)); if (table === 'users') store.db.prepare('DELETE FROM sessions WHERE userId=?').run(id); store.audit(actor, `删除${table}`, id); });
         return send(true);
       }
@@ -239,10 +249,10 @@ export function createApp({ dbPath } = {}) {
         record.name = required(body.name, '角色名称');
         record.description = string(body.description, 500) ? body.description : '';
         record.policies = {};
-        for (const type of [...TYPES, ...OA_TYPES]) {
+        for (const type of [...TYPES, ...OA_TYPES, ...BUSINESS_TYPES]) {
           const p = body.policies?.[type] || { actions: [], scope: 'none', fields: {}, deptIds: [] };
           if (!SCOPES.includes(p.scope)) fail(400, '数据范围无效');
-          record.policies[type] = { actions: actions(p.actions, false, OA_ACTIONS[type] || ACTIONS), scope: p.scope, deptIds: ids(p.deptIds || [], sameTenant(state.depts).map(d => d.id)), fields: fieldPolicy(p.fields, OA_FIELDS[type] ? Object.keys(OA_FIELDS[type]) : FIELDS) };
+          record.policies[type] = { actions: actions(p.actions, false, OA_ACTIONS[type] || (BUSINESS_TYPES.includes(type) ? BUSINESS_ACTIONS : ACTIONS)), scope: p.scope, deptIds: ids(p.deptIds || [], sameTenant(state.depts).map(d => d.id)), fields: fieldPolicy(p.fields, OA_FIELDS[type] || BUSINESS_FIELDS[type] ? Object.keys(OA_FIELDS[type] || BUSINESS_FIELDS[type]) : FIELDS) };
         }
       }
       if (table === 'users') {
@@ -266,14 +276,14 @@ export function createApp({ dbPath } = {}) {
         while (current) { if (current === record.id || seen.has(current)) fail(400, '部门层级不能形成环'); seen.add(current); current = state.depts.find(d => d.id === current)?.parentId; }
       }
       if (table === 'grants') {
-        const resource = [...state.resources, ...state.employees, ...state.attendance, ...state.leaves].find(r => r.id === body.resourceId && r.tenantId === actor.tenantId);
+        const resource = [...state.resources, ...state.employees, ...state.attendance, ...state.leaves, ...state.hr_records.filter(row => BUSINESS_TYPES.includes(row.type))].find(r => r.id === body.resourceId && r.tenantId === actor.tenantId);
         if (!resource) fail(404, '资源不存在');
         record.resourceId = resource.id;
         if (!['user', 'role'].includes(body.subjectType)) fail(400, '授权对象类型无效');
         record.subjectType = body.subjectType;
         record.subjectId = own(body.subjectType === 'user' ? 'users' : 'roles', body.subjectId).id;
-        record.actions = actions(body.actions, true, OA_ACTIONS[resource.type] || ACTIONS);
-        record.fields = fieldPolicy(body.fields, OA_FIELDS[resource.type] ? Object.keys(OA_FIELDS[resource.type]) : FIELDS);
+        record.actions = actions(body.actions, true, OA_ACTIONS[resource.type] || (BUSINESS_TYPES.includes(resource.type) ? BUSINESS_ACTIONS : ACTIONS));
+        record.fields = fieldPolicy(body.fields, OA_FIELDS[resource.type] || BUSINESS_FIELDS[resource.type] ? Object.keys(OA_FIELDS[resource.type] || BUSINESS_FIELDS[resource.type]) : FIELDS);
         record.expiresAt = body.expiresAt || '';
         if (record.expiresAt && (!string(record.expiresAt) || !Number.isFinite(Date.parse(record.expiresAt)))) fail(400, '过期时间无效');
       }

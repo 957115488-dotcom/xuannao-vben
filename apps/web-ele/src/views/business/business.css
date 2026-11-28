@@ -1,0 +1,199 @@
+.business-page {
+  padding: 14px 18px;
+  max-width: 1800px;
+  margin: 0 auto;
+  color: var(--el-text-color-primary);
+}
+.business-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 0;
+  color: var(--el-text-color-primary);
+  margin-bottom: 12px;
+}
+.business-eyebrow {
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin: 0 0 6px;
+}
+.business-hero h1 {
+  font-size: 21px;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.business-hero p:last-child {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.business-hero-link {
+  padding: 8px 15px;
+  border: 1px solid var(--el-color-primary-light-5);
+  border-radius: var(--el-border-radius-base);
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  white-space: nowrap;
+}
+.business-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.business-page h2 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.business-section-heading > span,
+.business-card p,
+.business-pending,
+.business-note {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.business-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.business-people-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.business-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.business-card {
+  display: block;
+  padding: 16px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 10px;
+  background: var(--el-bg-color-overlay);
+}
+.business-card h3 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 10px 0;
+}
+.business-card h3 > span {
+  float: right;
+  color: var(--el-text-color-secondary);
+}
+.business-card p {
+  margin: 8px 0;
+}
+.business-link {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.business-link:hover {
+  border-color: var(--el-color-primary-light-5);
+  box-shadow: var(--el-box-shadow-lighter);
+}
+.business-page a:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 4px;
+}
+.business-number {
+  color: var(--el-color-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+.business-status {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--el-color-success-light-9);
+  color: var(--el-color-success);
+  font-size: 12px;
+}
+.business-status.is-planned {
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-light);
+}
+.business-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 18px;
+}
+.business-tags span {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  padding: 4px 8px;
+  background: var(--el-fill-color-light);
+  border-radius: 4px;
+}
+.business-action {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+.business-pending {
+  display: block;
+  margin-top: 20px;
+}
+.business-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+  list-style: none;
+  padding: 0;
+}
+.business-flow li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+}
+.business-flow li > span {
+  color: var(--el-color-primary);
+  font-weight: 700;
+}
+.business-footer {
+  display: flex;
+  gap: 24px;
+  margin: 24px 0 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .business-grid,
+  .business-shortcuts,
+  .business-people-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .business-page {
+    padding: 10px;
+  }
+  .business-hero {
+    padding: 8px 0;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .business-hero h1 {
+    font-size: 21px;
+  }
+  .business-grid,
+  .business-shortcuts,
+  .business-people-grid {
+    grid-template-columns: 1fr;
+  }
+  .business-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

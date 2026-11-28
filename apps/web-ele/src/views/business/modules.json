@@ -1,0 +1,1294 @@
+[
+  {
+    "key": "opportunities",
+    "type": "biz_opportunities",
+    "area": "sales",
+    "title": "商机与跟进",
+    "description": "登记商机、记录跟进，推进至赢单或关闭。",
+    "flow": "opportunity",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "customerId",
+        "label": "客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "预计金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "预计成交日",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "options": ["普通", "重要", "紧急"],
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "quotes",
+    "type": "biz_quotes",
+    "area": "sales",
+    "title": "报价管理",
+    "description": "维护报价明细，审核后发送并记录客户接受结果。",
+    "flow": "quote",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "customerId",
+        "label": "客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": true
+      },
+      {
+        "key": "opportunityId",
+        "label": "商机",
+        "kind": "relation",
+        "target": "opportunities",
+        "required": false
+      },
+      {
+        "key": "dueDate",
+        "label": "有效期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "items",
+        "label": "费用 / 商品明细",
+        "kind": "items",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "contracts",
+    "type": "biz_contracts",
+    "area": "sales",
+    "title": "销售合同",
+    "description": "登记合同编号、客户与金额，审核后跟踪履行。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "合同编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "customerId",
+        "label": "客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": true
+      },
+      {
+        "key": "quoteId",
+        "label": "报价",
+        "kind": "relation",
+        "target": "quotes",
+        "required": false
+      },
+      {
+        "key": "amount",
+        "label": "合同金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "起始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "endDate",
+        "label": "到期日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "collections",
+    "type": "biz_collections",
+    "area": "sales",
+    "title": "回款计划",
+    "description": "按合同登记回款计划，由有结算权限的人员确认到账。",
+    "flow": "payment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "销售合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "应收金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划回款日",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "到账凭证号",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "requirements",
+    "type": "biz_requirements",
+    "area": "research",
+    "title": "产品需求",
+    "description": "记录需求来源、验收标准，评审后安排执行。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "source",
+        "label": "需求来源",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "criteria",
+        "label": "验收标准",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "options": ["普通", "重要", "紧急"],
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "目标日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "tasks",
+    "type": "biz_tasks",
+    "area": "research",
+    "title": "研发任务",
+    "description": "分配研发任务，跟踪执行、验收与返工。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": false
+      },
+      {
+        "key": "dueDate",
+        "label": "截止日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "defects",
+    "type": "biz_defects",
+    "area": "research",
+    "title": "测试与缺陷",
+    "description": "登记复现步骤，跟踪修复与回归结果。",
+    "flow": "defect",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "taskId",
+        "label": "研发任务",
+        "kind": "relation",
+        "target": "tasks",
+        "required": false
+      },
+      {
+        "key": "severity",
+        "label": "严重程度",
+        "kind": "select",
+        "options": ["一般", "严重", "阻塞"],
+        "required": true
+      },
+      {
+        "key": "steps",
+        "label": "复现步骤",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "expected",
+        "label": "预期结果",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "releases",
+    "type": "biz_releases",
+    "area": "research",
+    "title": "版本发布",
+    "description": "维护发布版本、发布清单、回退方案与上线记录。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "版本号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划发布日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "发布清单",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "rollback",
+        "label": "回退方案",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "milestones",
+    "type": "biz_milestones",
+    "area": "delivery",
+    "title": "计划与里程碑",
+    "description": "围绕项目设置节点、交付物和责任成员。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划完成日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "deliverables",
+        "label": "交付物",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "risks",
+    "type": "biz_risks",
+    "area": "delivery",
+    "title": "风险管理",
+    "description": "记录风险、影响与应对措施，追踪处理闭环。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "severity",
+        "label": "风险等级",
+        "kind": "select",
+        "options": ["低", "中", "高"],
+        "required": true
+      },
+      {
+        "key": "mitigation",
+        "label": "应对措施",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "处理期限",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "changes",
+    "type": "biz_changes",
+    "area": "delivery",
+    "title": "变更管理",
+    "description": "评估范围、工期及费用变化，审批后执行。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "impact",
+        "label": "变更影响",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "新增费用",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "调整后日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "acceptances",
+    "type": "biz_acceptances",
+    "area": "delivery",
+    "title": "交付与验收",
+    "description": "登记交付清单、验收标准和客户确认依据。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "customerContact",
+        "label": "客户确认人",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deliverables",
+        "label": "交付清单",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "criteria",
+        "label": "验收结论 / 依据",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "验收日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "expenses",
+    "type": "biz_expenses",
+    "area": "finance",
+    "title": "费用报销",
+    "description": "登记费用明细与票据，审批后确认报销支付。",
+    "flow": "payment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "费用类别",
+        "kind": "select",
+        "options": ["差旅", "交通", "办公", "招待", "其他"],
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "费用日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "items",
+        "label": "费用 / 商品明细",
+        "kind": "items",
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "支付凭证号",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "payments",
+    "type": "biz_payments",
+    "area": "finance",
+    "title": "收付款管理",
+    "description": "登记收付款单据、交易对方与结算凭证。",
+    "flow": "payment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "direction",
+        "label": "收支方向",
+        "kind": "select",
+        "options": ["收款", "付款"],
+        "required": true
+      },
+      {
+        "key": "counterparty",
+        "label": "交易对方",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "销售合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": false
+      },
+      {
+        "key": "amount",
+        "label": "金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "结算凭证号",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "invoices",
+    "type": "biz_invoices",
+    "area": "finance",
+    "title": "发票管理",
+    "description": "登记开票申请及发票号码，审核并记录开票结果。",
+    "flow": "invoice",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "counterparty",
+        "label": "购方名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "taxId",
+        "label": "税号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "销售合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": false
+      },
+      {
+        "key": "amount",
+        "label": "价税合计",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "发票类型",
+        "kind": "select",
+        "options": ["增值税专用发票", "增值税普通发票"],
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "发票号码",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "budgets",
+    "type": "biz_budgets",
+    "area": "finance",
+    "title": "预算与分析",
+    "description": "编制部门预算，按已支付费用核对执行与结余。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "预算编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "预算开始",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "endDate",
+        "label": "预算结束",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "预算金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "费用类别",
+        "kind": "select",
+        "options": ["差旅", "交通", "办公", "招待", "其他"],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "purchases",
+    "type": "biz_purchases",
+    "area": "office",
+    "title": "采购管理",
+    "description": "登记采购明细、供应商和到货验收记录。",
+    "flow": "purchase",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "supplier",
+        "label": "供应商",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "期望到货日",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "items",
+        "label": "费用 / 商品明细",
+        "kind": "items",
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "到货验收单号",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "assets",
+    "type": "biz_assets",
+    "area": "office",
+    "title": "资产管理",
+    "description": "登记资产，办理领用、归还与报废。",
+    "flow": "asset",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "资产编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "资产类别",
+        "kind": "select",
+        "options": ["电脑", "办公设备", "家具", "其他"],
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "购置金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "存放地点",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "seals",
+    "type": "biz_seals",
+    "area": "office",
+    "title": "用印管理",
+    "description": "提交用印文件、用途和份数，审批后登记办理。",
+    "flow": "seal",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "document",
+        "label": "文件名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "印章类型",
+        "kind": "select",
+        "options": ["公章", "合同章", "财务章", "其他"],
+        "required": true
+      },
+      {
+        "key": "quantity",
+        "label": "份数",
+        "kind": "number",
+        "required": true
+      },
+      {
+        "key": "purpose",
+        "label": "用印用途",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "reference",
+        "label": "用印登记号",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "meetings",
+    "type": "biz_meetings",
+    "area": "office",
+    "title": "会议预约",
+    "description": "选择会议室与时段，自动校验预约冲突并管理参会人。",
+    "flow": "meeting",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "room",
+        "label": "会议室",
+        "kind": "select",
+        "options": ["第一会议室", "第二会议室", "线上会议"],
+        "required": true
+      },
+      {
+        "key": "startAt",
+        "label": "开始时间",
+        "kind": "datetime",
+        "required": true
+      },
+      {
+        "key": "endAt",
+        "label": "结束时间",
+        "kind": "datetime",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "services",
+    "type": "biz_services",
+    "area": "office",
+    "title": "办公服务",
+    "description": "提交办公用品、维修等服务申请，跟踪受理与完成。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "服务类别",
+        "kind": "select",
+        "options": ["办公用品", "设备维修", "环境设施", "其他"],
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "期望完成日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import { businessTypeLabels, businessFieldLabels, businessActionKeys } from './business';
 import { requestClient } from '#/api/request';
 import { oaActionKeys, oaFieldLabels, oaTypeLabels } from '#/api/oa';
 
@@ -20,6 +21,7 @@ export const resourceTypeLabels: Record<string, string> = {
 export const typeLabels: Record<string, string> = {
   ...resourceTypeLabels,
   ...oaTypeLabels,
+  ...businessTypeLabels,
 };
 export const actionLabels: Record<string, string> = {
   read: '查看',
@@ -28,13 +30,14 @@ export const actionLabels: Record<string, string> = {
   delete: '删除',
   export: '导出',
   approve: '审批',
+  settle: '结算 / 开票',
 };
 export const fieldsForType = (type: string): Record<string, string> =>
-  oaFieldLabels[type] || fieldLabels;
+  oaFieldLabels[type] || businessFieldLabels[type] || fieldLabels;
 export const actionsForType = (type: string): Record<string, string> =>
   Object.fromEntries(
     (
-      oaActionKeys[type] || ['read', 'create', 'update', 'delete', 'export']
+      oaActionKeys[type] || businessActionKeys[type] || ['read', 'create', 'update', 'delete', 'export']
     ).map((key) => [
       key,
       type === 'oa_attendance' && key === 'create'

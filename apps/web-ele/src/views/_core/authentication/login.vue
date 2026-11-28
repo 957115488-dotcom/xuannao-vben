@@ -91,8 +91,8 @@ const formSchema = computed((): VbenFormSchema[] => {
     :show-qrcode-login="false"
     :show-register="false"
     :show-third-party-login="false"
-    title="登录权限管理平台"
-    sub-title="使用账号查看授权范围内的数据资源"
+    title="登录玄脑科技协同办公"
+    sub-title="进入工作台，办理日常事务与业务协作"
     @submit="authStore.authLogin"
   />
 </template>

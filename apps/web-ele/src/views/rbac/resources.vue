@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DepartmentSelect from '../business/DepartmentSelect.vue';
 import {
   ElAlert,
   ElButton,
@@ -21,7 +22,8 @@ import {
   ElTag,
 } from 'element-plus';
 import RbacPage from './RbacPage.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import type { Resource } from '#/api/rbac';
 import { actionLabels, api, fieldLabels, resourceTypeLabels as typeLabels } from '#/api/rbac';
 import { useRbacContext } from './useRbacContext';
@@ -36,7 +38,14 @@ const {
   userName,
 } = useRbacContext();
 const vLoading = ElLoading.directive;
-const type = ref('project');
+const route = useRoute();
+const fixedType = computed(() => {
+  const value = route.meta.resourceType;
+  return typeof value === 'string' && ['project', 'customer', 'document'].includes(value) ? value : '';
+});
+const type = ref(fixedType.value || 'project');
+const pageTitle = computed(() => fixedType.value ? `${typeLabels[fixedType.value]}台账` : '数据资源');
+const pageDescription = computed(() => fixedType.value ? `维护权限范围内的${typeLabels[fixedType.value]}基础记录。` : '浏览、搜索和维护项目、客户与文档。');
 const query = ref('');
 const rows = ref<Resource[]>([]);
 const total = ref(0);
@@ -80,7 +89,9 @@ function excelCellValue(row: Resource, field: string): ExcelCellValue {
   if (typeof value === 'boolean') return value;
   return display(row, field);
 }
+let resourceRequest = 0;
 async function loadResources() {
+  const request = ++resourceRequest;
   loading.value = true;
   try {
     const result = await api.resources({
@@ -88,15 +99,17 @@ async function loadResources() {
       q: query.value,
       page: page.value,
     });
+    if (request !== resourceRequest) return;
     rows.value = result.items;
     total.value = result.total;
     failure.value = '';
   } catch {
+    if (request !== resourceRequest) return;
     rows.value = [];
     total.value = 0;
     failure.value = '加载失败，请检查服务连接或重新登录后重试。';
   } finally {
-    loading.value = false;
+    if (request === resourceRequest) loading.value = false;
   }
 }
 async function refresh() {
@@ -193,13 +206,24 @@ async function exportResources() {
     /* handled */
   }
 }
+watch(fixedType, (value) => {
+  resourceRequest++;
+  rows.value = [];
+  total.value = 0;
+  type.value = value || 'project';
+  query.value = '';
+  page.value = 1;
+  resourceOpen.value = false;
+  detailOpen.value = false;
+  void refresh();
+});
 onMounted(refresh);
 </script>
 
 <template>
   <RbacPage
-    title="数据资源"
-    description="浏览、搜索和维护项目、客户与文档。"
+    :title="pageTitle"
+    :description="pageDescription"
     :loading="loading"
     :error="failure"
     @refresh="refresh"
@@ -214,6 +238,7 @@ onMounted(refresh);
       <div class="toolbar">
         <div class="filters">
           <ElSelect
+            v-if="!fixedType"
             v-model="type"
             style="width: 140px"
             aria-label="资源类型"
@@ -323,12 +348,7 @@ onMounted(refresh);
               ><ElOption label="正常" value="active" /><ElOption
                 label="归档"
                 value="archived" /></ElSelect
-            ><ElSelect v-else-if="f === 'deptId'" v-model="resourceValues[f]"
-              ><ElOption
-                v-for="d in context?.depts"
-                :key="d.id"
-                :label="d.name"
-                :value="d.id" /></ElSelect
+            ><DepartmentSelect v-else-if="f === 'deptId'" v-model="resourceValues[f]" :departments="context?.depts || []" /
             ><ElSelect v-else-if="f === 'ownerId'" v-model="resourceValues[f]"
               ><ElOption
                 v-for="u in context?.users"
