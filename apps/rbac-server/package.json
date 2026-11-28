@@ -1,0 +1,6 @@
+{
+  "name": "@vben/rbac-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node --watch server.mjs", "test": "node --test test/*.test.mjs" }
+}

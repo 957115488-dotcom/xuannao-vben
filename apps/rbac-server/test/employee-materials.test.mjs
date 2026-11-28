@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { openStore } from '../store.mjs';
+import { migrateOa, employeeEditable, oaFields } from '../oa-model.mjs';
+import { handleOa } from '../oa.mjs';
+
+const contract = (number) => ({ contractNo: number, contractType: '劳动合同', contractStartDate: '2026-01-01', contractEndDate: '2027-01-01', contractRemindAt: '' });
+const pdf = (number) => {
+  const data = Buffer.from('%PDF-1.4\nTest contract\n%%EOF');
+  return { category: 'contract', name: `${number}.pdf`, mimeType: 'application/pdf', size: data.length, data: data.toString('base64'), contract: contract(number) };
+};
+test('employee materials create and update linked contracts atomically with ownership and permission checks', () => {
+  const store = openStore(':memory:'); migrateOa(store);
+  const root = store.load().users.find(u => u.username === 'vben');
+  const invoke = (method, path, body, actor = root) => {
+    let response;
+    handleOa({ method, path, body, actor, state: store.load(), store, url: new URL('http://localhost' + path), send: value => { response = value; } });
+    return response;
+  };
+  const body = { name: '资料测试', employeeNo: 'EMP8801', deptId: 'sales', status: 'active' };
+  try {
+    const before = store.load();
+    assert.throws(() => invoke('POST', '/api/oa/employees', { ...body, attachments: [pdf('M-1'), pdf('M-1')] }), e => e.status === 409);
+    assert.equal(store.load().employees.length, before.employees.length);
+    assert.equal(store.load().users.length, before.users.length);
+    assert.equal(store.load().attachments.length, before.attachments.length);
+    const created = invoke('POST', '/api/oa/employees', { ...body, attachments: [pdf('M-1'), pdf('M-2')] });
+    const path = `/api/oa/employees/${created.id}`;
+    let state = store.load();
+    const attachments = state.attachments.filter(a => a.employeeId === created.id);
+    assert.equal(attachments.length, 2);
+    assert.equal(state.hr_records.filter(r => r.type === 'oa_contract' && r.employeeId === created.id).length, 2);
+    assert.notEqual(attachments[0].contractId, attachments[1].contractId);
+    const changedContract = { ...contract('M-1-EDIT'), contractEndDate: '2028-01-01' };
+    const replacement = { ...pdf('replacement'), id: attachments[0].id, contract: changedContract };
+    invoke('PUT', path, { attachments: [replacement] });
+    invoke('PUT', path, { attachments: [{ id: attachments[0].id, category: 'contract', contract: changedContract }] });
+    state = store.load();
+    assert.equal(state.attachments.filter(a => a.employeeId === created.id).length, 2);
+    const edited = state.hr_records.find(r => r.id === attachments[0].contractId);
+    assert.equal(edited.contractNo, 'M-1-EDIT'); assert.equal(edited.endDate, '2028-01-01');
+    assert.equal(state.hr_records.filter(r => r.employeeId === created.id).length, 2);
+    assert.equal(state.attachments.find(a => a.id === attachments[0].id).name, 'replacement.pdf');
+    const list = invoke('GET', '/api/oa/employees', undefined);
+    const employee = list.items.find(r => r.id === created.id);
+    assert.equal(employee._attachments[0].contract.contractNo, 'M-1-EDIT');
+    assert(!Object.hasOwn(employee._attachments[0], 'data'));
+    const contracts = invoke('GET', '/api/oa/hr/contract', undefined);
+    assert(contracts.items.some(r => r.id === edited.id && r.contractNo === 'M-1-EDIT'));
+    const download = invoke('GET', `${path}/attachments/${attachments[0].id}`, undefined);
+    assert.equal(download.data, replacement.data);
+    assert.throws(() => invoke('PUT', '/api/oa/employees/oa-employee-u-jack', { attachments: [{ id: attachments[0].id }] }), e => e.status === 404);
+    const count = state.attachments.length;
+    assert.throws(() => invoke('PUT', path, { position: 'should-not-save', attachments: [pdf('M-2')] }), e => e.status === 409);
+    assert.equal(store.load().employees.find(r => r.id === created.id).position, '');
+    assert.equal(store.load().attachments.length, count);
+    assert.throws(() => invoke('PUT', path, { attachments: [{ ...pdf('M-3'), data: 'JQ==', size: 1 }] }), e => e.status === 400);
+    assert.throws(() => invoke('PUT', path, { attachments: [{ id: attachments[0].id, category: 'other' }] }), e => e.status === 400);
+    const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    invoke('PUT', path, { attachments: [{ category: 'idPhoto', name: 'photo.png', mimeType: 'image/png', size: image.length, data: image.toString('base64') }, pdf('M-3')] });
+    assert.equal(store.load().hr_records.filter(r => r.employeeId === created.id).length, 3);
+    const sevenMore = Array.from({ length: 7 }, (_, i) => ({ category: 'other', name: `file-${i}.png`, mimeType: 'image/png', size: image.length, data: image.toString('base64') }));
+    invoke('PUT', path, { attachments: sevenMore });
+    assert.equal(store.load().attachments.filter(a => a.employeeId === created.id).length, 11);
+    const staff = store.load().users.find(u => u.username === 'jack');
+    assert.throws(() => invoke('PUT', path, { attachments: [] }, staff), e => [403, 404].includes(e.status));
+    const role = store.load().roles.find(r => r.id === 'staff');
+    store.put('roles', { ...role, policies: { ...role.policies, oa_employee: { scope: 'all', actions: ['read', 'create', 'update'], deptIds: [], fields: oaFields('oa_employee', [], employeeEditable) } } });
+    assert.throws(() => invoke('PUT', path, { attachments: [{ ...pdf('replacement-2'), id: attachments[0].id, contract: changedContract }] }, staff), e => e.status === 403);
+    assert.throws(() => invoke('POST', '/api/oa/employees', { ...body, employeeNo: 'EMP8802', attachments: [pdf('M-4')] }, staff), e => e.status === 403);
+  } finally { store.close(); }
+});

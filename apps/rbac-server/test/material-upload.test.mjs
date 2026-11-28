@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createHash } from 'node:crypto';
+import { unlinkSync } from 'node:fs';
+import http from 'node:http';
+import { test } from 'node:test';
+import { createApp } from '../server.mjs';
+import { MAX_MATERIAL_SIZE } from '../material-files.mjs';
+
+test('50MB upload, larger rejection, unrestricted batch size and secured attachment references', async (t) => {
+  const { server, store } = createApp({ dbPath: ':memory:' });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  const uploaded = [];
+  t.after(async () => {
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); store.close();
+    for (const id of uploaded) for (const ext of ['bin', 'json']) unlinkSync(new URL(`../data/material-files/${id}.${ext}`, import.meta.url));
+  });
+  const login = await fetch(base + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'vben', password: 'Vben#2026!' }) });
+  const token = (await login.json()).data.accessToken;
+  const auth = { Authorization: `Bearer ${token}` };
+  const fileHeaders = { ...auth, 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent('50MB-test.pdf') };
+  const large = Buffer.alloc(MAX_MATERIAL_SIZE, 32); large.write('%PDF-1.4\n');
+  const upload = await fetch(base + '/oa/material-uploads', { method: 'POST', headers: fileHeaders, body: large });
+  assert.equal(upload.status, 200);
+  const { uploadId } = (await upload.json()).data; uploaded.push(uploadId);
+  const tooLargeStatus = await new Promise((resolve, reject) => {
+    const request = http.request(base + '/oa/material-uploads', { method: 'POST', headers: { ...fileHeaders, 'Content-Length': MAX_MATERIAL_SIZE + 1 } }, response => { response.resume(); resolve(response.statusCode); });
+    request.on('error', reject); request.end();
+  });
+  assert.equal(tooLargeStatus, 413);
+  const invalid = await fetch(base + '/oa/material-uploads', { method: 'POST', headers: fileHeaders, body: Buffer.from('invalid') });
+  assert.equal(invalid.status, 400);
+  const post = (path, body) => fetch(base + path, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const employee = await post('/oa/employees', { name: '大文件验证', deptId: 'sales', employeeNo: 'LARGE001', status: 'active', attachments: Array.from({ length: 11 }, () => ({ category: 'other', uploadId })) });
+  assert.equal(employee.status, 200);
+  const employeeId = (await employee.json()).data.id;
+  const attachments = store.load().attachments.filter(a => a.employeeId === employeeId);
+  assert.equal(attachments.length, 11);
+  assert.equal(attachments.reduce((sum, a) => sum + a.size, 0), 11 * MAX_MATERIAL_SIZE);
+  assert(attachments.every(a => a.fileId === uploadId && !a.data));
+  const downloaded = await (await fetch(base + `/oa/employees/${employeeId}/attachments/${attachments[0].id}`, { headers: auth })).json();
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  assert.equal(digest(Buffer.from(downloaded.data.data, 'base64')), digest(large));
+  const other = store.load().users.find(user => user.username === 'admin');
+  const role = store.load().roles.find(row => row.id === 'manager');
+  const rootRole = store.load().roles.find(row => row.system);
+  store.put('roles', { ...role, policies: rootRole.policies });
+  const secondLogin = await fetch(base + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: other.username, password: 'Vben#2026!' }) });
+  const secondToken = (await secondLogin.json()).data.accessToken;
+  const forbidden = await fetch(base + '/oa/employees', { method: 'POST', headers: { Authorization: `Bearer ${secondToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '非法引用', deptId: 'sales', employeeNo: 'LARGE002', status: 'active', attachments: [{ category: 'other', uploadId }] }) });
+  assert.equal(forbidden.status, 403);
+});
