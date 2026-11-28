@@ -1,12 +1,29 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { ElAlert, ElButton, ElEmpty } from 'element-plus';
 import { useUserStore } from '@vben/stores';
+import { businessApi } from '#/api/business';
 import { businessAreas, peopleGroups } from './catalog';
 import './business.css';
 
 const userStore = useUserStore();
 const name = computed(() => userStore.userInfo?.realName || '同事');
 const isAdmin = computed(() => userStore.userInfo?.roles?.includes('super'));
+const work = ref<Awaited<ReturnType<typeof businessApi.workbench>>>();
+const workLoading = ref(false);
+const workError = ref('');
+const workGroups = [
+  { key: 'pending' as const, title: '待我审批 / 验收' },
+  { key: 'mine' as const, title: '我的进行中事项' },
+  { key: 'overdue' as const, title: '已逾期事项' },
+];
+async function refreshWork() {
+  workLoading.value = true; workError.value = '';
+  try { work.value = await businessApi.workbench(); }
+  catch { work.value = undefined; workError.value = '业务待办加载失败，请重试。'; }
+  finally { workLoading.value = false; }
+}
+onMounted(refreshWork);
 const shortcuts = [
   {
     title: '考勤打卡',
@@ -49,6 +66,18 @@ const shortcuts = [
       >
     </header>
 
+    <section aria-labelledby="work-heading">
+      <div class="business-section-heading"><h2 id="work-heading">业务待办</h2><ElButton :loading="workLoading" @click="refreshWork">刷新待办</ElButton></div>
+      <ElAlert v-if="workError" :title="workError" type="error" :closable="false" />
+      <div class="business-grid">
+        <article v-for="group in workGroups" :key="group.key" class="business-card">
+          <h3>{{ group.title }} <span>{{ work ? work.counts[group.key] : '—' }}</span></h3>
+          <RouterLink v-for="item in work?.[group.key]" :key="item.id" :to="{ path: item.path, query: { q: item.name } }" class="work-row"><strong>{{ item.name }}</strong><small>{{ item.module }} · {{ item.status }}</small></RouterLink>
+          <ElEmpty v-if="work && !work[group.key].length" :image-size="42" description="暂无事项" />
+          <p v-if="!work && !workError">正在加载…</p>
+        </article>
+      </div>
+    </section>
     <section aria-labelledby="daily-heading">
       <div class="business-section-heading">
         <h2 id="daily-heading">日常工作</h2>

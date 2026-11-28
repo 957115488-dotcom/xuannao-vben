@@ -8,7 +8,7 @@ import { removeMaterialFile } from '../material-files.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname, basename, resolve } from 'node:path';
 
 test('business modules: durable records, scoped access and complete workflow lifecycles', async (t) => {
   const { server, store } = createApp({ dbPath: ':memory:' });
@@ -556,6 +556,8 @@ test('business data and migrations survive a process restart without resetting p
     );
   } finally {
     app?.store.close();
+    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.ok(basename(directory).startsWith('vben-business-'));
     rmSync(directory, { recursive: true, force: true });
   }
 });

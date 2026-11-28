@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import {
   ElAlert,
   ElButton,
@@ -43,7 +44,8 @@ const rows = ref<BusinessRow[]>([]);
 const total = ref(0);
 const page = ref(1);
 const size = ref(20);
-const query = ref('');
+const initialQuery = useRoute().query.q;
+const query = ref(typeof initialQuery === 'string' ? initialQuery : '');
 const status = ref('');
 const department = ref('');
 const loading = ref(false);
@@ -63,6 +65,7 @@ const actionStep = ref<BusinessStep>();
 const actionNote = ref('');
 const actionReference = ref('');
 const formRef = ref<InstanceType<typeof ElForm>>();
+const uploadInput = ref<HTMLInputElement>();
 const permitted = computed(
   () => editing.value?._access.writable || context.value?.create.writable || [],
 );
@@ -685,7 +688,10 @@ onMounted(refresh);
               </div>
             </div>
             <div v-else-if="field.kind === 'files'" class="file-editor">
+              <ElButton :loading="saving" @click="uploadInput?.click()">添加附件</ElButton>
               <input
+                :ref="el => { uploadInput = el as HTMLInputElement; }"
+                hidden
                 type="file"
                 multiple
                 accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt,.csv"

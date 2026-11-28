@@ -237,7 +237,7 @@ export function createApp({ dbPath } = {}) {
       if (existing?.system || existing?.id === 'u-vben' || existing?.id === 'company') fail(400, '内置管理员、管理员角色和根部门受保护');
       if (method === 'DELETE' && id) {
         if (table === 'roles' && state.users.some(u => u.roleIds.includes(id))) fail(409, '角色仍分配给用户，请先解除关联');
-        if (table === 'users' && (id === actor.id || [...state.resources, ...state.employees, ...state.attendance, ...state.leaves, ...state.hr_records.filter(row => BUSINESS_TYPES.includes(row.type))].some(r => r.ownerId === id))) fail(409, '不能删除自己或仍持有资源、员工档案的用户，可停用该用户');
+        if (table === 'users' && (id === actor.id || [...state.resources, ...state.employees, ...state.attendance, ...state.leaves, ...state.hr_records.filter(row => BUSINESS_TYPES.includes(row.type))].some(r => r.ownerId === id || r.memberIds?.includes(id)))) fail(409, '不能删除自己或仍持有资源、员工档案的用户，可停用该用户');
         if (table === 'depts' && (state.depts.some(d => d.parentId === id) || state.users.some(u => u.deptId === id) || state.employees.some(employee => employee.deptId === id) || state.resources.some(r => r.deptId === id) || state.hr_records.some(r => BUSINESS_TYPES.includes(r.type) && r.deptId === id) || state.roles.some(r => Object.values(r.policies).some(p => p.deptIds?.includes(id))))) fail(409, '部门仍被引用，不能删除');
         store.transaction(() => { store.remove(table, id); if (['users', 'roles'].includes(table)) state.grants.filter(g => g.subjectType === (table === 'users' ? 'user' : 'role') && g.subjectId === id).forEach(g => store.remove('grants', g.id)); if (table === 'users') store.db.prepare('DELETE FROM sessions WHERE userId=?').run(id); store.audit(actor, `删除${table}`, id); });
         return send(true);

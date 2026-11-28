@@ -142,6 +142,7 @@ function validate(state, actor, module, input, existing) {
           fail(400, '明细需为 1–100 行');
         let total = 0;
         values.items = value.map((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) fail(400, '明细格式无效');
           requiredText(item.name, '明细名称', 200);
           if (
             !Number.isInteger(item.quantity) ||
@@ -168,6 +169,7 @@ function validate(state, actor, module, input, existing) {
           fail(400, '单据最多保存 100 个附件');
         const used = new Set();
         values.files = value.map((file) => {
+          if (!file || typeof file !== 'object' || Array.isArray(file)) fail(400, '附件格式无效');
           if (file.id) {
             const saved = existing?.files?.find((item) => item.id === file.id);
             if (!saved || used.has(file.id)) fail(400, '附件引用无效');
@@ -348,6 +350,21 @@ export function handleBusiness({
   store,
   send,
 }) {
+  if (path === '/api/business-workbench' && method === 'GET') {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
+    const accessible = sameTenant(state, actor).flatMap(row => {
+      const module = BUSINESS_MODULES.find(module => module.type === row.type);
+      if (!module) return [];
+      const visible = projectBusiness(state, actor, row, module);
+      return visible ? [{ ...visible, module: module.title, path: `/business/${module.area}/${module.key}` }] : [];
+    });
+    const pending = accessible.filter(row => row._access.transitions.some(step => step.permission === 'approve'));
+    const mine = accessible.filter(row => row.ownerId === actor.id && !['completed', 'cancelled'].includes(row.status));
+    const overdue = accessible.filter(row => !['completed', 'cancelled'].includes(row.status) && typeof row.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.dueDate) && row.dueDate < today);
+    const compact = rows => rows.slice(0, 8).map(row => ({ id: row.id, name: row.name || '授权记录', module: row.module, path: row.path, status: STATUS_LABELS[row.status] || '—' }));
+    send({ counts: { pending: pending.length, mine: mine.length, overdue: overdue.length }, pending: compact(pending), mine: compact(mine), overdue: compact(overdue) });
+    return true;
+  }
   const match =
     /^\/api\/business\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(
       path,

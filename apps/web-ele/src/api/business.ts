@@ -83,6 +83,12 @@ export const businessActionKeys: Record<string, string[]> = Object.fromEntries(
   ]),
 );
 export const businessApi = {
+  workbench: () => requestClient.get<{
+    counts: { pending: number; mine: number; overdue: number };
+    pending: { id: string; name: string; module: string; path: string; status: string }[];
+    mine: { id: string; name: string; module: string; path: string; status: string }[];
+    overdue: { id: string; name: string; module: string; path: string; status: string }[];
+  }>('/business-workbench'),
   upload: (file: File) =>
     requestClient.post<{ uploadId: string }>(
       '/business/material-uploads',

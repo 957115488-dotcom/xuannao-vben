@@ -168,6 +168,10 @@
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
+.work-row { display: block; padding: 10px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
+.work-row strong { display: block; font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
+.work-row small { color: var(--el-text-color-secondary); font-size: 12px; }
+.work-row:hover strong { color: var(--el-color-primary); }
 @media (max-width: 1100px) {
   .business-grid,
   .business-shortcuts,
