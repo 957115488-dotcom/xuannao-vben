@@ -179,6 +179,17 @@ export function createAssistant({
       });
       return true;
     }
+    if (path === '/api/assistant/config' && method === 'GET') {
+      if (!admin) fail(403, '只有系统管理员可以查看 AI 接口配置');
+      const config = readConfig();
+      send({
+        enabled: config.enabled,
+        baseUrl: config.baseUrl,
+        model: config.model,
+        hasKey: !!config.apiKey,
+      });
+      return true;
+    }
     if (path === '/api/assistant/config' && method === 'PUT') {
       if (!admin) fail(403, '只有系统管理员可以配置 AI 助手');
       const previous = readConfig();

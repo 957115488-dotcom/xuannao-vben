@@ -1966,6 +1966,18 @@
             "super"
           ]
         }
+      },
+      {
+        "name": "AiApiSettings",
+        "path": "/rbac/ai-settings",
+        "component": "/rbac/ai-settings",
+        "meta": {
+          "title": "AI 接口配置",
+          "icon": "lucide:bot",
+          "authority": [
+            "super"
+          ]
+        }
       }
     ]
   },

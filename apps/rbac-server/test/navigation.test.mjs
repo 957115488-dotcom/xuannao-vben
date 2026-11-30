@@ -115,6 +115,7 @@ test('ordinary members retain OA and business entries without administration rou
     '/rbac/organization/users',
     '/rbac/organization/departments',
     '/rbac/audit',
+    '/rbac/ai-settings',
   ]) {
     assert.ok(admin.some((route) => route.path === path));
     assert.ok(

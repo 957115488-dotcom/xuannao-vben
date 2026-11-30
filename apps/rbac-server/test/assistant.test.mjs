@@ -138,6 +138,58 @@ test('AI assistant uses real CRM authorization, persistence and isolated model t
         (await call('/assistant/config', root, 'PUT', config)).status,
         200,
       );
+      assert.equal((await call('/assistant/config', staff)).status, 403);
+      const settings = await call('/assistant/config', root);
+      assert.deepEqual(settings.data, {
+        enabled: true,
+        baseUrl: config.baseUrl,
+        model: config.model,
+        hasKey: true,
+      });
+      assert.ok(!JSON.stringify(settings).includes('isolated-secret'));
+      const flatten = (routes) =>
+        routes.flatMap((route) => [route, ...flatten(route.children || [])]);
+      assert.ok(
+        flatten((await call('/menu/all', root)).data).some(
+          (route) => route.path === '/rbac/ai-settings',
+        ),
+      );
+      assert.ok(
+        !flatten((await call('/menu/all', staff)).data).some(
+          (route) => route.path === '/rbac/ai-settings',
+        ),
+      );
+      assert.equal((await call('/assistant/status', staff)).data.ready, true);
+      const previousResult = modelResult;
+      modelResult = answer('help');
+      assert.equal(
+        (
+          await call('/assistant/message', staff, 'POST', {
+            message: '你可以做什么',
+          })
+        ).status,
+        200,
+      );
+      assert.equal(requests.at(-1).body.model, config.model);
+      assert.equal(
+        requests.at(-1).headers.Authorization,
+        'Bearer isolated-secret',
+      );
+      await call('/assistant/config', root, 'PUT', {
+        ...config,
+        enabled: false,
+      });
+      assert.equal((await call('/assistant/status', staff)).data.ready, false);
+      assert.equal(
+        (
+          await call('/assistant/message', staff, 'POST', {
+            message: '你可以做什么',
+          })
+        ).status,
+        503,
+      );
+      await call('/assistant/config', root, 'PUT', config);
+      modelResult = previousResult;
       const status = await call('/assistant/status', root);
       assert.equal(status.data.ready, true);
       assert.equal(status.data.config.hasKey, true);

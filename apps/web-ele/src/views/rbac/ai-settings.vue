@@ -1,0 +1,257 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+
+import {
+  ElAlert,
+  ElButton,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElMessage,
+  ElSwitch,
+  ElTag,
+} from 'element-plus';
+
+import { requestClient } from '#/api/request';
+
+import RbacPage from './RbacPage.vue';
+
+interface Settings {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  hasKey: boolean;
+}
+const allowed = ref(false);
+const loading = ref(false);
+const saving = ref(false);
+const testing = ref(false);
+const error = ref('');
+const testResult = ref('');
+const saved = ref<Settings>();
+const form = reactive({
+  enabled: false,
+  baseUrl: '',
+  model: '',
+  apiKey: '',
+  clearKey: false,
+});
+const busy = computed(() => loading.value || saving.value || testing.value);
+const dirty = computed(
+  () =>
+    !saved.value ||
+    form.enabled !== saved.value.enabled ||
+    form.baseUrl !== saved.value.baseUrl ||
+    form.model !== saved.value.model ||
+    !!form.apiKey ||
+    form.clearKey,
+);
+const options = { timeout: 40_000, assistantConversation: true };
+function failureMessage(error_: unknown, fallback: string) {
+  const response = (
+    error_ as { response?: { status?: number; data?: { message?: string } } }
+  ).response;
+  if (response?.status === 404)
+    return '当前后端尚未加载 AI 配置接口，请重启后端服务后刷新。';
+  return response?.data?.message || fallback;
+}
+async function load() {
+  if (loading.value) return;
+  loading.value = true;
+  error.value = '';
+  testResult.value = '';
+  try {
+    const value = await requestClient.get<Settings>(
+      '/assistant/config',
+      options,
+    );
+    saved.value = value;
+    allowed.value = true;
+    Object.assign(form, {
+      enabled: value.enabled,
+      baseUrl: value.baseUrl,
+      model: value.model,
+      apiKey: '',
+      clearKey: false,
+    });
+    return true;
+  } catch (error_) {
+    allowed.value = false;
+    error.value = failureMessage(error_, '配置读取失败，请刷新重试。');
+  } finally {
+    loading.value = false;
+  }
+}
+async function save() {
+  if (busy.value || !allowed.value) return;
+  if (form.enabled && (!form.baseUrl.trim() || !form.model.trim())) {
+    error.value = '启用前请填写接口基础地址和模型名。';
+    return;
+  }
+  saving.value = true;
+  error.value = '';
+  testResult.value = '';
+  try {
+    await requestClient.put('/assistant/config', { ...form }, options);
+    form.apiKey = '';
+    const reloaded = await load();
+    window.dispatchEvent(new Event('xuannao:assistant-config-changed'));
+    if (reloaded) ElMessage.success('已保存，配置已对所有登录用户生效');
+  } catch (error_) {
+    error.value = failureMessage(error_, '配置保存失败，请重试。');
+  } finally {
+    saving.value = false;
+  }
+}
+async function testConnection() {
+  if (busy.value || dirty.value || !saved.value?.enabled) return;
+  testing.value = true;
+  error.value = '';
+  testResult.value = '';
+  try {
+    await requestClient.post(
+      '/assistant/message',
+      {
+        message: '请介绍你当前支持的功能；不要生成客户草稿或执行任何保存操作。',
+      },
+      options,
+    );
+    testResult.value =
+      '连接成功，模型已返回有效响应。所有登录用户可使用右下角 AI 助手。';
+  } catch (error_) {
+    error.value = failureMessage(
+      error_,
+      '模型连接失败，请核对地址、模型名和密钥。',
+    );
+  } finally {
+    testing.value = false;
+  }
+}
+onMounted(load);
+</script>
+
+<template>
+  <RbacPage
+    title="AI 接口配置"
+    description="管理员统一配置，保存后对所有登录用户即时生效。"
+    show-description
+    :loading="loading"
+    :error="error"
+    @refresh="!busy && load()"
+  >
+    <div v-if="allowed" v-loading="loading" class="ai-settings">
+      <div class="settings-summary">
+        <ElTag :type="saved?.enabled ? 'success' : 'info'">
+          {{ saved?.enabled ? '全员可用' : '已停用' }}
+        </ElTag>
+        <p>
+          所有用户共用此模型服务，无需分别配置密钥。查询和录入仍遵循各自的业务权限。
+        </p>
+      </div>
+      <ElForm label-position="top" :disabled="busy" @submit.prevent="save">
+        <ElFormItem label="启用 AI 助手">
+          <ElSwitch
+            v-model="form.enabled"
+            aria-label="启用 AI 助手"
+            active-text="允许所有登录用户使用"
+          />
+        </ElFormItem>
+        <ElFormItem label="接口基础地址" :required="form.enabled">
+          <ElInput
+            v-model="form.baseUrl"
+            aria-label="接口基础地址"
+            placeholder="https://服务地址/v1"
+            maxlength="400"
+          />
+          <p class="field-help">
+            填写兼容 OpenAI 的基础地址，通常以 /v1 结尾，不包含
+            /chat/completions。
+          </p>
+        </ElFormItem>
+        <ElFormItem label="模型名" :required="form.enabled">
+          <ElInput
+            v-model="form.model"
+            aria-label="模型名"
+            placeholder="服务商提供的模型 ID"
+            maxlength="120"
+          />
+          <p class="field-help">
+            模型需要支持工具调用；使用页面下方的连接测试核对兼容性。
+          </p>
+        </ElFormItem>
+        <ElFormItem label="API 密钥">
+          <ElInput
+            v-model="form.apiKey"
+            aria-label="API 密钥"
+            type="password"
+            autocomplete="new-password"
+            maxlength="4096"
+            :placeholder="
+              saved?.hasKey
+                ? '已配置，留空保留；更换地址时请重新填写'
+                : '请输入密钥；本地无鉴权模型可留空'
+            "
+          />
+          <p class="field-help">
+            密钥仅保存在服务端，不会发送给其他用户或提交到代码仓库。
+          </p>
+        </ElFormItem>
+        <ElFormItem v-if="saved?.hasKey" label="清除已保存的密钥">
+          <ElSwitch v-model="form.clearKey" aria-label="清除已保存的密钥" />
+        </ElFormItem>
+        <div class="settings-actions">
+          <ElButton type="primary" native-type="submit" :loading="saving">
+            保存配置
+          </ElButton>
+          <ElButton
+            :loading="testing"
+            :disabled="dirty || !saved?.enabled"
+            @click="testConnection"
+          >
+            测试已保存配置
+          </ElButton>
+          <span v-if="dirty" class="field-help">保存后可测试连接</span>
+        </div>
+      </ElForm>
+      <ElAlert
+        v-if="testResult"
+        :title="testResult"
+        type="success"
+        :closable="false"
+      />
+    </div>
+  </RbacPage>
+</template>
+
+<style scoped>
+.ai-settings {
+  max-width: 720px;
+}
+
+.settings-summary {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.settings-summary p {
+  line-height: 1.7;
+  color: var(--el-text-color-secondary);
+}
+
+.field-help {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 24px 0;
+}
+</style>

@@ -6,7 +6,6 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
-  reactive,
   ref,
   watch,
 } from 'vue';
@@ -14,16 +13,7 @@ import { useRouter } from 'vue-router';
 
 import { useAccessStore } from '@vben/stores';
 
-import {
-  ElAlert,
-  ElButton,
-  ElDialog,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElMessage,
-  ElSwitch,
-} from 'element-plus';
+import { ElDialog, ElInput } from 'element-plus';
 
 import { requestClient } from '#/api/request';
 
@@ -34,14 +24,6 @@ import {
 
 interface Status {
   ready: boolean;
-  admin: boolean;
-  writable: string[];
-  config?: {
-    enabled: boolean;
-    baseUrl: string;
-    model: string;
-    hasKey: boolean;
-  };
 }
 interface RecordLink {
   id: string;
@@ -61,16 +43,12 @@ interface Message {
   links?: RecordLink[];
   confirmation?: string;
 }
-const emit = defineEmits<{ adminAccess: [allowed: boolean] }>();
 const access = useAccessStore();
 const router = useRouter();
-const configuring = ref(false);
 const open = ref(false);
 const saving = ref(false);
 const sending = ref(false);
-const showSettings = ref(false);
 const input = ref('');
-const settingsError = ref('');
 const statusProblem = ref('');
 const draft = ref<CustomerDraft>();
 const status = ref<Status>();
@@ -80,14 +58,7 @@ const pendingPayload = ref<{ requestId: string; customer: CustomerDraft }>();
 const messages = ref<Message[]>([]);
 const messageList = ref<HTMLElement>();
 const composer = ref<InstanceType<typeof ElInput>>();
-const busy = computed(() => sending.value || saving.value || configuring.value);
-const config = reactive({
-  enabled: false,
-  baseUrl: '',
-  model: '',
-  apiKey: '',
-  clearKey: false,
-});
+const busy = computed(() => sending.value || saving.value);
 const chatRequest = { timeout: 40_000, assistantConversation: true };
 let generation = 0;
 async function scrollToLatest() {
@@ -115,13 +86,9 @@ watch(
     canConfirm.value = false;
     pendingPayload.value = undefined;
     input.value = '';
-    emit('adminAccess', false);
     status.value = undefined;
     open.value = false;
-    showSettings.value = false;
-    config.apiKey = '';
     statusProblem.value = '';
-    settingsError.value = '';
   },
 );
 async function refreshStatus() {
@@ -132,11 +99,8 @@ async function refreshStatus() {
       chatRequest,
     );
     if (current !== generation) return;
-    emit('adminAccess', value.admin);
     status.value = value;
     statusProblem.value = '';
-    if (value.config)
-      Object.assign(config, value.config, { apiKey: '', clearKey: false });
   } catch {
     if (current === generation) {
       status.value = undefined;
@@ -149,54 +113,31 @@ async function start() {
   open.value = true;
   void refreshStatus();
 }
+function launchStatusRefresh() {
+  void refreshStatus();
+}
 function launchFromPage() {
   void start();
 }
 onMounted(() => {
   window.addEventListener('xuannao:assistant-open', launchFromPage);
-  void refreshStatus();
+  window.addEventListener(
+    'xuannao:assistant-config-changed',
+    launchStatusRefresh,
+  );
 });
-async function openSettings() {
-  await refreshStatus();
-  if (status.value?.admin) showSettings.value = true;
-}
-defineExpose({ openSettings });
 onBeforeUnmount(() => {
   generation++;
   window.removeEventListener('xuannao:assistant-open', launchFromPage);
+  window.removeEventListener(
+    'xuannao:assistant-config-changed',
+    launchStatusRefresh,
+  );
 });
 async function onOpened() {
   await nextTick();
   composer.value?.focus();
   void scrollToLatest();
-}
-async function configure() {
-  configuring.value = true;
-  settingsError.value = '';
-  const current = generation;
-  try {
-    await requestClient.put(
-      '/assistant/config',
-      {
-        enabled: config.enabled,
-        baseUrl: config.baseUrl,
-        model: config.model,
-        apiKey: config.apiKey,
-        clearKey: config.clearKey,
-      },
-      chatRequest,
-    );
-    if (current !== generation) return;
-    config.apiKey = '';
-    await refreshStatus();
-    showSettings.value = false;
-    ElMessage.success('助手设置已保存');
-  } catch {
-    if (current === generation)
-      settingsError.value = '配置未保存，请检查接口地址、模型名和密钥。';
-  } finally {
-    configuring.value = false;
-  }
 }
 async function saveCustomer() {
   const customer = pendingPayload.value?.customer || draft.value;
@@ -383,7 +324,9 @@ function viewRecord(path: string) {
     :close-on-click-modal="false"
     @opened="onOpened"
   >
-    <template #header><strong class="assistant-heading">玄脑 AI</strong></template>
+    <template #header>
+      <strong class="assistant-heading">玄脑 AI</strong>
+    </template>
     <div class="assistant-chat">
       <div
         ref="messageList"
@@ -460,58 +403,6 @@ function viewRecord(path: string) {
         </button>
       </form>
     </div>
-  </ElDialog>
-  <ElDialog
-    v-model="showSettings"
-    title="助手设置"
-    width="min(480px, calc(100vw - 32px))"
-    append-to-body
-    :close-on-click-modal="false"
-  >
-    <ElForm
-      v-if="status?.admin"
-      label-position="top"
-      @submit.prevent="configure"
-    >
-      <ElFormItem label="启用助手">
-        <ElSwitch v-model="config.enabled" aria-label="启用助手" />
-      </ElFormItem>
-      <ElFormItem label="接口基础地址">
-        <ElInput
-          v-model="config.baseUrl"
-          aria-label="接口基础地址"
-          placeholder="https://服务地址/v1"
-        />
-      </ElFormItem>
-      <ElFormItem label="模型名">
-        <ElInput v-model="config.model" aria-label="模型名" />
-      </ElFormItem>
-      <ElFormItem label="API 密钥">
-        <ElInput
-          v-model="config.apiKey"
-          type="password"
-          aria-label="API 密钥"
-          autocomplete="new-password"
-          :placeholder="
-            status.config?.hasKey
-              ? '已配置；留空保留，更换地址需重新填写'
-              : '本地无鉴权模型可留空'
-          "
-        />
-      </ElFormItem>
-      <ElFormItem label="清除原密钥">
-        <ElSwitch v-model="config.clearKey" aria-label="清除原密钥" />
-      </ElFormItem>
-      <ElAlert
-        v-if="settingsError"
-        :title="settingsError"
-        type="error"
-        :closable="false"
-      />
-      <ElButton type="primary" native-type="submit" :loading="configuring">
-        保存设置
-      </ElButton>
-    </ElForm>
   </ElDialog>
 </template>
 
