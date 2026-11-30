@@ -3,7 +3,7 @@ import type { ColumnFilter } from "#/components/dense-table/filters";
 import { useFilterDraft } from '#/components/people-office/useFilterDraft';
 import { actionIcons } from '#/components/people-office/icons';
 
-import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElButton, ElInput, ElEmpty, ElDescriptions, ElDescriptionsItem } from 'element-plus';
 import Dialog from '#/components/people-office/PeopleOfficeDialog';
@@ -50,6 +50,9 @@ const rows=ref<Record<string,any>[]>([]),total=ref(0),page=ref(1),size=useListPa
 let request=0;
 async function load(){ const current=++request;loading.value=true;try{const r=await requestClient.get<{items:Record<string,any>[];total:number}>('/crm/customers',{params:{columnFilters:JSON.stringify(columnFilters.value),view:props.view,...(props.view==='pool'?{poolCategory:props.poolCategory || 'general'}:{}),q:q.value,page:page.value,size:size.value}});if(current===request){rows.value=r.items;total.value=r.total;error.value='';if(page.value>Math.max(1,Math.ceil(r.total/size.value))){page.value=Math.max(1,Math.ceil(r.total/size.value));await load();}}}catch{if(current===request){rows.value=[];total.value=0;error.value='读取失败，请刷新重试。';}}finally{if(current===request)loading.value=false;} }
 function search(){page.value=1;void load();}
+onMounted(() => window.addEventListener('xuannao:customer-created', refreshFromAssistant));
+onBeforeUnmount(() => window.removeEventListener('xuannao:customer-created', refreshFromAssistant));
+function refreshFromAssistant() { void load(); }
 onMounted(async () => {restore();await load();await nextTick();restoreListScroll(pageRoot.value?.$el, customerListMemory.get(ownPath)?.scroll);openLinked();});
 watch(() => route.fullPath, openLinked);
 onActivated(openLinked);

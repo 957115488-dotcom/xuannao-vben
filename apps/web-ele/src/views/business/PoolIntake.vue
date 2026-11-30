@@ -15,6 +15,7 @@ const allowed = computed(() => permitted.value.includes('name'));
 const can = (key: string) => permitted.value.includes(key);
 const textFields = {name:'客户名称',industry:'行业',region:'地区',customerSource:'客户来源',phone:'企业联系电话',email:'企业邮箱'};
 onMounted(async () => {try {const context=await api.context();const policy=context.createFields.customer;permitted.value=policy?.allowed?policy.writable:[];} catch {permitted.value=[];}});
+function openAssistant() { window.dispatchEvent(new Event('xuannao:assistant-open')); }
 function start() {
   form.value={name:'',industry:'',region:'',customerSource:'电销录入',phone:'',email:'',notes:'',contacts:[],customerLevel:props.category==='quality'?'重点客户':'一般客户',customerPhase:props.category==='won'?'合作客户':'潜在客户'};
   baseline.value=JSON.stringify(form.value);open.value=true;
@@ -36,6 +37,7 @@ async function save() {
 </script>
 <template>
   <ElButton v-if="allowed" type="primary" :icon="actionIcons.add" @click="start">录入客户</ElButton>
+  <ElButton v-if="allowed" @click="openAssistant">AI 录入客户</ElButton>
   <Dialog v-model="open" title="录入公海客户" width="min(760px,95vw)" append-to-body :before-close="close" :close-on-click-modal="false" :close-on-press-escape="!saving">
     <ElForm label-position="top" class="pool-intake-form" @submit.prevent="save">
       <ElFormItem v-for="(label,key) in textFields" v-show="can(key)" :key="key" :label="label" :required="key==='name'"><ElInput v-model="form[key]" :aria-label="label" :maxlength="200" /></ElFormItem>

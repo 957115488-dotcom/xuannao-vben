@@ -19,6 +19,7 @@ import { useAccessStore, useUserStore } from '@vben/stores';
 import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
 import AttendanceClock from './attendance-clock.vue';
+import AiAssistant from './ai-assistant.vue';
 import ChangePassword from './change-password.vue';
 const changePassword = ref<InstanceType<typeof ChangePassword>>();
 import { requestClient } from '#/api/request';
@@ -232,6 +233,7 @@ watch(
     </template>
     <template #header-right>
       <ChangePassword ref="changePassword" />
+      <AiAssistant />
       <AttendanceClock />
     </template>
     <template #extra>

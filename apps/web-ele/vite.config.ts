@@ -16,7 +16,7 @@ export default defineConfig(async () => {
           '/api': {
             changeOrigin: true,
             // mock代理目标地址
-            target: 'http://127.0.0.1:7133',
+            target: process.env.RBAC_API_PROXY_TARGET || 'http://127.0.0.1:7133',
             ws: true,
           },
         },

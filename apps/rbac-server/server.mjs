@@ -1,3 +1,4 @@
+import { createAssistant } from './assistant.mjs';
 import { businessErrorMessage } from './business-i18n.mjs';
 import {migrateResearch} from './research-migration.mjs';
 import {migrateResearchProducts} from './research-products.mjs';
@@ -89,8 +90,9 @@ function validationResource(state, user, data) {
   for (const f of ['phone', 'email', 'notes']) if (f in data && !string(data[f], f === 'notes' ? 2000 : 200)) fail(400, `${LABELS[f]}格式无效`);
   for (const f of ['budget', 'cost']) if (f in data && (typeof data[f] !== 'number' || !Number.isFinite(data[f]) || data[f] < 0 || data[f] > 1e12)) fail(400, `${LABELS[f]}必须是有效非负数`);
 }
-export function createApp({ dbPath, testFixtures = false } = {}) {
+export function createApp({ dbPath, testFixtures = false, assistantOptions } = {}) {
   const store = openStore(dbPath, { testFixtures });
+  const handleAssistant = createAssistant(assistantOptions);
   migrateOa(store);
   migrateBusiness(store);
   migrateResearch(store);
@@ -179,6 +181,12 @@ export function createApp({ dbPath, testFixtures = false } = {}) {
       const session = token && store.db.prepare('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(token), Date.now());
       actor = session && state.users.find(u => u.id === session.userId && u.enabled);
       if (!actor) fail(401, '请重新登录');
+      if (await handleAssistant({path,method,body,actor,store,send,authorize:()=>{
+        const freshSession=store.db.prepare('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
+        const freshActor=freshSession&&store.load().users.find(u=>u.id===freshSession.userId&&u.enabled);
+        if(!freshActor)fail(401,'登录已过期，请重新登录');
+        return freshActor;
+      }})) return;
       if (path === '/api/auth/change-password' && method === 'POST') {
         const previous = required(body.currentPassword, '当前密码', 128);
         const password = required(body.newPassword, '新密码', 128);
