@@ -6,7 +6,7 @@
 
 使用系统管理员账号登录，打开「系统管理 → AI 接口配置」：
 
-1. 填写兼容 OpenAI Chat Completions 的基础地址，通常以 `/v1` 结尾，不要包含 `/chat/completions`。
+1. 选择模型厂商及服务地域，页面会填入对应基础地址；私有网关或专属域名选择「自定义」。地址不包含 `/chat/completions`。
 2. 填写服务商提供的模型 ID。模型需要支持函数工具调用和本项目所用的严格对象结构。
 3. 填写 API 密钥；无鉴权的本机模型可以留空。本机 HTTP 地址仅支持 `localhost`、`127.0.0.1` 和 `::1`，远程地址使用 HTTPS。
 4. 开启助手并保存，点击「测试已保存配置」验证连接；保存后所有登录用户无需单独配置即可使用右下角助手。停用也会对全员生效。
@@ -49,3 +49,32 @@ node --test apps/rbac-server/test/assistant.test.mjs apps/rbac-server/test/crm.t
 测试采用独立内存数据库和受控模型响应，覆盖配置权限、密钥不回传、草稿不写库、实际保存、重复请求、字段与行权限、模型失败以及会话失效。页面验收同样使用隔离环境，不向正式库写验收客户。
 
 真实服务的可用性、中文提取准确率、耗时及费用需要配置实际地址、模型和密钥后验证，隔离模型响应测试不能替代这一步。
+
+## 厂商地址预设
+
+官方文档核对日期：2026-11-30。预设仅提供连接资料，不代表每个账号或模型已完成真实联调；保存后请使用「测试已保存配置」验证工具调用。模型 ID 可自由填写，少量模型示例仅作快捷输入。
+
+| 厂商 | 服务入口 | 基础地址 | 官方说明 |
+| --- | --- | --- | --- |
+| DeepSeek | 严格工具调用（Beta） | `https://api.deepseek.com/beta` | [接入文档](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/) |
+| 阿里云百炼 / 通义千问 | 北京 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | [接入文档](https://help.aliyun.com/zh/model-studio/base-url) |
+| 阿里云百炼 / 通义千问 | 新加坡 | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` | [接入文档](https://help.aliyun.com/zh/model-studio/base-url) |
+| 阿里云百炼 / 通义千问 | 美国（弗吉尼亚） | `https://dashscope-us.aliyuncs.com/compatible-mode/v1` | [接入文档](https://help.aliyun.com/zh/model-studio/base-url) |
+| 阿里云百炼 / 通义千问 | 中国香港 | `https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1` | [接入文档](https://help.aliyun.com/zh/model-studio/base-url) |
+| 月之暗面 / Kimi | 中国站 | `https://api.moonshot.cn/v1` | [接入文档](https://platform.kimi.com/docs/get-api-key) |
+| 智谱 / GLM | 中国站通用 API | `https://open.bigmodel.cn/api/paas/v4` | [接入文档](https://docs.bigmodel.cn/cn/guide/develop/openai/introduction) |
+| 火山方舟 / 豆包 | 北京数据面 API | `https://ark.cn-beijing.volces.com/api/v3` | [接入文档](https://docs.volcengine.com/docs/ark/base-url-and-authentication?lang=zh) |
+| 腾讯混元 | OpenAI 兼容 API | `https://api.hunyuan.cloud.tencent.com/v1` | [接入文档](https://cloud.tencent.com/document/product/1729/111007) |
+| 百度千帆 / 文心 | 千帆 V2 | `https://qianfan.baidubce.com/v2` | [接入文档](https://cloud.baidu.com/doc/qianfan-docs/s/Fm9l6ocai) |
+| 硅基流动 | 中国站 | `https://api.siliconflow.cn/v1` | [接入文档](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-openmanus) |
+| MiniMax | 中国站 | `https://api.minimax.cn/v1` | [接入文档](https://platform.minimax.cn/docs/api-reference/text-openai-api) |
+| OpenAI | 官方 API | `https://api.openai.com/v1` | [接入文档](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| Google / Gemini | OpenAI 兼容 API | `https://generativelanguage.googleapis.com/v1beta/openai` | [接入文档](https://aistudio.google.com/docs/openai) |
+| Anthropic / Claude | OpenAI 兼容层 | `https://api.anthropic.com/v1` | [接入文档](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) |
+| xAI / Grok | 全球 | `https://api.x.ai/v1` | [接入文档](https://docs.x.ai/developers/advanced-api-usage/regions) |
+| xAI / Grok | 美国 | `https://us.api.x.ai/v1` | [接入文档](https://docs.x.ai/developers/advanced-api-usage/regions) |
+| Ollama（本地部署） | 后端所在机器 | `http://localhost:11434/v1` | [接入文档](https://docs.ollama.com/api/openai-compatibility) |
+
+切换厂商会清空未保存的模型名和密钥；切换地域或手改地址会清空未保存的密钥。后端在地址变更时也不会复用原密钥。仅选择预设不会修改全局配置，需要点击保存。已有自定义地址、模型名会原样加载，不会被预设覆盖。
+
+DeepSeek 预设使用支持 strict 工具调用的 Beta 入口。百炼地域密钥需配套，业务空间专属地址可通过自定义填写；腾讯原平台正在迁移至 TokenHub。Claude 兼容层会忽略 strict，使用工作空间绑定密钥；需要附加工作空间请求头的密钥当前暂不支持。Ollama 的 localhost 指平台后端所在机器。具体限制以页面所链接的官方文档为准。

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 import {
   ElAlert,
@@ -8,12 +8,19 @@ import {
   ElFormItem,
   ElInput,
   ElMessage,
+  ElOption,
+  ElSelect,
   ElSwitch,
   ElTag,
 } from 'element-plus';
 
 import { requestClient } from '#/api/request';
 
+import {
+  AI_PROVIDERS,
+  findAiProvider,
+  normalizeAiBaseUrl,
+} from './ai-providers';
 import RbacPage from './RbacPage.vue';
 
 interface Settings {
@@ -36,6 +43,45 @@ const form = reactive({
   apiKey: '',
   clearKey: false,
 });
+const providerId = ref('custom');
+const provider = computed(() =>
+  AI_PROVIDERS.find((item) => item.id === providerId.value),
+);
+const keyWillChange = computed(
+  () =>
+    saved.value?.hasKey &&
+    normalizeAiBaseUrl(form.baseUrl) !==
+      normalizeAiBaseUrl(saved.value.baseUrl),
+);
+function selectProvider(id: string) {
+  providerId.value = id;
+  const selected = provider.value;
+  if (!selected) return;
+  const endpoint = selected.endpoints[0];
+  if (!endpoint) return;
+  if (normalizeAiBaseUrl(form.baseUrl) !== endpoint.url) {
+    form.apiKey = '';
+    form.clearKey = false;
+    form.model = '';
+  }
+  form.baseUrl = endpoint.url;
+}
+function selectEndpoint(url: string) {
+  if (normalizeAiBaseUrl(form.baseUrl) !== url) form.apiKey = '';
+  form.baseUrl = url;
+  form.clearKey = false;
+}
+function editBaseUrl() {
+  // An edited destination must not receive a key typed for the previous one.
+  form.apiKey = '';
+  providerId.value = findAiProvider(form.baseUrl)?.id || 'custom';
+}
+watch(
+  () => [form.baseUrl, form.model, form.enabled, form.apiKey, form.clearKey],
+  () => {
+    testResult.value = '';
+  },
+);
 const busy = computed(() => loading.value || saving.value || testing.value);
 const dirty = computed(
   () =>
@@ -66,6 +112,7 @@ async function load() {
       options,
     );
     saved.value = value;
+    providerId.value = findAiProvider(value.baseUrl)?.id || 'custom';
     allowed.value = true;
     Object.assign(form, {
       enabled: value.enabled,
@@ -156,12 +203,58 @@ onMounted(load);
             active-text="允许所有登录用户使用"
           />
         </ElFormItem>
+        <ElFormItem label="模型厂商">
+          <ElSelect
+            :model-value="providerId"
+            aria-label="模型厂商"
+            filterable
+            @change="selectProvider"
+          >
+            <ElOption
+              v-for="item in AI_PROVIDERS"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            />
+            <ElOption label="自定义（OpenAI 兼容）" value="custom" />
+          </ElSelect>
+          <p class="field-help">
+            选择厂商自动填写地址；未保存前不会影响正在使用的服务。
+          </p>
+          <p v-if="provider" class="field-help">
+            {{ provider.note }}
+            <a
+              :href="provider.docsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              >官方接入文档 ↗</a
+            >
+          </p>
+        </ElFormItem>
+        <ElFormItem
+          v-if="provider && provider.endpoints.length > 1"
+          label="服务地域"
+        >
+          <ElSelect
+            :model-value="normalizeAiBaseUrl(form.baseUrl)"
+            aria-label="服务地域"
+            @change="selectEndpoint"
+          >
+            <ElOption
+              v-for="endpoint in provider.endpoints"
+              :key="endpoint.url"
+              :label="endpoint.label"
+              :value="endpoint.url"
+            />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem label="接口基础地址" :required="form.enabled">
           <ElInput
             v-model="form.baseUrl"
             aria-label="接口基础地址"
             placeholder="https://服务地址/v1"
             maxlength="400"
+            @input="editBaseUrl"
           />
           <p class="field-help">
             填写兼容 OpenAI 的基础地址，通常以 /v1 结尾，不包含
@@ -172,9 +265,21 @@ onMounted(load);
           <ElInput
             v-model="form.model"
             aria-label="模型名"
-            placeholder="服务商提供的模型 ID"
+            :placeholder="provider?.modelHint || '服务商提供的模型 ID'"
             maxlength="120"
           />
+          <div v-if="provider?.modelExamples?.length" class="model-examples">
+            <span class="field-help">模型示例（以账号可用范围为准）：</span>
+            <ElButton
+              v-for="model in provider.modelExamples"
+              :key="model"
+              link
+              type="primary"
+              @click="form.model = model"
+            >
+              {{ model }}
+            </ElButton>
+          </div>
           <p class="field-help">
             模型需要支持工具调用；使用页面下方的连接测试核对兼容性。
           </p>
@@ -192,6 +297,9 @@ onMounted(load);
                 : '请输入密钥；本地无鉴权模型可留空'
             "
           />
+          <p v-if="keyWillChange" class="field-help">
+            接口地址已变更，保存时不会沿用原密钥，请填写新地址对应的密钥。
+          </p>
           <p class="field-help">
             密钥仅保存在服务端，不会发送给其他用户或提交到代码仓库。
           </p>
@@ -245,6 +353,19 @@ onMounted(load);
   font-size: 12px;
   line-height: 1.6;
   color: var(--el-text-color-secondary);
+}
+
+.model-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.field-help a {
+  color: var(--el-color-primary);
+  white-space: nowrap;
 }
 
 .settings-actions {
