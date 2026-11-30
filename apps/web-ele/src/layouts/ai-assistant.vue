@@ -61,6 +61,7 @@ interface Message {
   links?: RecordLink[];
   confirmation?: string;
 }
+const emit = defineEmits<{ adminAccess: [allowed: boolean] }>();
 const access = useAccessStore();
 const router = useRouter();
 const configuring = ref(false);
@@ -103,16 +104,7 @@ function append(
     messages.value.splice(0, messages.value.length - 40);
   void scrollToLatest();
 }
-function clearConversation() {
-  if (busy.value || pendingPayload.value) return;
-  generation++;
-  messages.value = [];
-  draft.value = undefined;
-  requestId.value = '';
-  canConfirm.value = false;
-  input.value = '';
-  void nextTick(() => composer.value?.focus());
-}
+
 watch(
   () => access.accessToken,
   () => {
@@ -123,6 +115,7 @@ watch(
     canConfirm.value = false;
     pendingPayload.value = undefined;
     input.value = '';
+    emit('adminAccess', false);
     status.value = undefined;
     open.value = false;
     showSettings.value = false;
@@ -139,6 +132,7 @@ async function refreshStatus() {
       chatRequest,
     );
     if (current !== generation) return;
+    emit('adminAccess', value.admin);
     status.value = value;
     statusProblem.value = '';
     if (value.config)
@@ -158,9 +152,15 @@ async function start() {
 function launchFromPage() {
   void start();
 }
-onMounted(() =>
-  window.addEventListener('xuannao:assistant-open', launchFromPage),
-);
+onMounted(() => {
+  window.addEventListener('xuannao:assistant-open', launchFromPage);
+  void refreshStatus();
+});
+async function openSettings() {
+  await refreshStatus();
+  if (status.value?.admin) showSettings.value = true;
+}
+defineExpose({ openSettings });
 onBeforeUnmount(() => {
   generation++;
   window.removeEventListener('xuannao:assistant-open', launchFromPage);
@@ -383,38 +383,7 @@ function viewRecord(path: string) {
     :close-on-click-modal="false"
     @opened="onOpened"
   >
-    <template #header>
-      <div class="assistant-heading">
-        <strong>玄脑 AI</strong>
-        <div class="assistant-heading-actions">
-          <button
-            class="assistant-icon-button"
-            type="button"
-            title="开始新对话"
-            aria-label="开始新对话"
-            :disabled="busy || !!pendingPayload"
-            @click="clearConversation"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          <button
-            v-if="status?.admin"
-            class="assistant-icon-button"
-            type="button"
-            title="助手设置"
-            aria-label="助手设置"
-            :disabled="busy"
-            @click="showSettings = true"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M4 17h16M8 4v6M16 14v6" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </template>
+    <template #header><strong class="assistant-heading">玄脑 AI</strong></template>
     <div class="assistant-chat">
       <div
         ref="messageList"
@@ -574,7 +543,6 @@ function viewRecord(path: string) {
 }
 
 .assistant-orb:focus-visible,
-.assistant-icon-button:focus-visible,
 .assistant-send:focus-visible,
 .assistant-confirm:focus-visible {
   outline: 2px solid var(--el-color-primary);
@@ -623,29 +591,6 @@ function viewRecord(path: string) {
   font-size: 16px;
 }
 
-.assistant-heading-actions {
-  display: flex;
-  gap: 4px;
-}
-
-.assistant-icon-button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-  color: var(--el-text-color-secondary);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-}
-
-.assistant-icon-button:hover {
-  background: var(--el-fill-color-light);
-}
-
-.assistant-icon-button svg,
 .assistant-send svg {
   width: 20px;
   height: 20px;
@@ -762,7 +707,6 @@ function viewRecord(path: string) {
 }
 
 .assistant-send:disabled,
-.assistant-icon-button:disabled,
 .assistant-confirm:disabled {
   cursor: default;
   opacity: 0.45;

@@ -20,6 +20,8 @@ import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
 import AttendanceClock from './attendance-clock.vue';
 import AiAssistant from './ai-assistant.vue';
+const assistant = ref<InstanceType<typeof AiAssistant>>();
+const assistantAdmin = ref(false);
 import ChangePassword from './change-password.vue';
 const changePassword = ref<InstanceType<typeof ChangePassword>>();
 import { requestClient } from '#/api/request';
@@ -102,7 +104,7 @@ const showDot = computed(() =>
   notifications.value.some((item) => !item.isRead),
 );
 
-const menus = computed(() => [{ handler: () => changePassword.value?.show(), icon: 'lucide:key-round', text: '修改密码' }]);
+const menus = computed(() => [{ handler: () => changePassword.value?.show(), icon: 'lucide:key-round', text: '修改密码' }, ...(assistantAdmin.value ? [{ handler: () => assistant.value?.openSettings(), icon: 'lucide:settings-2', text: 'AI 助手设置' }] : [])]);
 
 const avatar = computed(() => {
   return userStore.userInfo?.avatar ?? preferences.app.defaultAvatar;
@@ -248,7 +250,7 @@ watch(
       <LockScreen :avatar @to-login="handleLogout" />
     </template>
   </BasicLayout>
-  <AiAssistant />
+  <AiAssistant ref="assistant" @admin-access="assistantAdmin = $event" />
   <ElDialog v-model="noticeDetailOpen" :title="noticeDetail?.title || bt('通知详情')" width="min(760px, 94vw)" top="6vh" destroy-on-close>
     <div v-if="noticeDetail" style="max-height: 65vh; overflow: auto">
       <p style="white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px">{{ noticeDetail.message }}</p>
