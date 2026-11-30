@@ -32,11 +32,14 @@ interface RecordLink {
   path: string;
 }
 interface Result {
-  action: 'data' | 'draft' | 'help' | 'reply' | 'search';
+  action: 'data' | 'draft' | 'help' | 'reply' | 'research' | 'search';
   message: string;
   customer?: CustomerDraft;
   items?: RecordLink[];
   queryContext?: string;
+  saveRequested?: boolean;
+  requiresClarification?: boolean;
+  sources?: { title: string; url: string }[];
 }
 interface Message {
   id: string;
@@ -44,6 +47,7 @@ interface Message {
   text: string;
   links?: RecordLink[];
   confirmation?: string;
+  sources?: { title: string; url: string }[];
 }
 const access = useAccessStore();
 const router = useRouter();
@@ -215,14 +219,14 @@ async function saveCustomer() {
       message: string;
     }>('/assistant/customers', pendingPayload.value, chatRequest);
     if (current !== generation) return;
-    append('assistant', `${customer.name}已录入公海，等待销售人员领取。`, {
+    append('assistant', `${customer.name}${result.message}。`, {
       links: result.path
         ? [{ id: result.id, name: '查看客户', path: result.path }]
         : undefined,
     });
     rememberTurn(
       '确认保存当前客户草稿',
-      `平台保存结果：${customer.name}已录入公海。当前草稿已清空。`,
+      `平台保存结果：${customer.name}${result.message}。当前草稿已清空。`,
     );
     pendingPayload.value = undefined;
     draft.value = undefined;
@@ -312,21 +316,34 @@ async function send(text?: string) {
       modelRequest,
     );
     if (current !== generation) return;
-    if (response.action === 'draft' && response.customer) {
+    if (
+      (response.action === 'draft' || response.action === 'research') &&
+      response.customer
+    ) {
       draft.value = response.customer;
       requestId.value = crypto.randomUUID();
-      canConfirm.value = true;
+      canConfirm.value = !response.requiresClarification;
       const complete =
+        !response.requiresClarification &&
         !!draft.value.name?.trim() &&
         (!!draft.value.contactName?.trim() ||
           !(draft.value.contactPhone || draft.value.contactPosition));
-      append('assistant', describeCustomer(draft.value), {
-        confirmation: complete ? requestId.value : undefined,
+      const draftMessage = response.requiresClarification
+        ? `${response.message}\n你已提供的资料已保留，暂未保存。`
+        : `${response.action === 'research' ? `${response.message}\n\n` : ''}${describeCustomer(draft.value, response.saveRequested && complete)}`;
+      append('assistant', draftMessage, {
+        confirmation:
+          complete && !response.saveRequested ? requestId.value : undefined,
+        sources: response.sources,
       });
-      rememberTurn(message, describeCustomer(draft.value));
+      rememberTurn(message, draftMessage);
+      if (response.saveRequested && complete) await saveCustomer();
     } else {
       canConfirm.value = previousConfirmation;
-      append('assistant', response.message, { links: response.items });
+      append('assistant', response.message, {
+        links: response.items,
+        sources: response.sources,
+      });
       rememberTurn(
         message,
         response.action === 'data'
@@ -426,6 +443,16 @@ function viewRecord(path: string) {
                 {{ message.links.length > 1 ? `${index + 1}. ` : ''
                 }}{{ link.name }}
               </button>
+            </div>
+            <div v-if="message.sources?.length" class="assistant-links">
+              <a
+                v-for="(source, index) in message.sources"
+                :key="`${source.url}-${index}`"
+                :href="source.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary"
+                >公开资料来源 {{ index + 1 }}：{{ source.title }}</a>
             </div>
             <button
               v-if="

@@ -23,6 +23,14 @@ function canClaim(state,actor,row) {
   const candidate={...row,ownerId:actor.id,deptId:actor.deptId};
   return ['read','update'].every(action=>rulesFor(state,actor,candidate,action).some(r=>r.fields?.name?.read==='full' && (action==='read'||r.fields.name.write)));
 }
+// Both page claiming and conversational intake use this operation inside the caller's tenant-locked transaction.
+function claimCustomer(store,state,actor,row,revision,reason) {
+  if(!Number.isInteger(revision)||revision!==(row.customerRevision||0))fail(409,'客户归属已改变，请刷新后重试');
+  if(!canClaim(state,actor,row))fail(403,'当前客户不可领取或没有客户维护权限');
+  const next={...row,ownerId:actor.id,deptId:actor.deptId,customerPool:'专属',customerRevision:(row.customerRevision||0)+1,
+    customerAssignments:[...(row.customerAssignments||[]),{at:new Date().toISOString(),actor:actor.realName,action:'领取客户',fromName:'公海',toName:actor.realName,reason}]};
+  store.put('resources',next);store.audit(actor,'领取客户',row.id,reason);return next;
+}
 function ownerActions(state,actor,row) {
   const rules=rulesFor(state,actor,row,'update');
   const editable=writableFields(rules).includes('name');
@@ -35,9 +43,14 @@ function customerOperationView(state,actor,row) {
   if(!view)fail(404,'客户不存在或不可访问');
   return {pool:row.customerPool || '专属',revision:row.customerRevision || 0,owner:row.customerPool==='公海'?'待捞取':state.users.find(u=>u.id===view.ownerId&&u.tenantId===actor.tenantId)?.realName || '不可见',...ownerActions(state,actor,row),canClaim:canClaim(state,actor,row),history:view._access.fields.ownerId==='full' ? row.customerAssignments || [] : [],recovery:view._access.fields.ownerId==='full'?customerRecovery(state,row):undefined};
 }
-export function intakeCustomer(store, actor, body, requestId) {
+export function canIntakeOwnCustomer(state, actor) {
+  const candidate = { type:'customer', tenantId:actor.tenantId, ownerId:actor.id, deptId:actor.deptId, status:'active', customerPool:'公海' };
+  return writableFields(rulesFor(state,actor,candidate,'create')).includes('name') && canClaim(state,actor,candidate);
+}
+export function intakeCustomer(store, actor, body, requestId, destination = 'pool') {
+  if (!['mine','pool'].includes(destination)) fail(400,'客户归属无效');
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId))) fail(400, '提交标识无效');
-  const fingerprint = createHash('sha256').update(JSON.stringify(Object.entries(body).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
+  const fingerprint = createHash('sha256').update(JSON.stringify(Object.entries(destination==='mine'?{...body,destination}:body).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
   const state = store.load();
     const allowed=['name','industry','region','customerSource','customerLevel','customerPhase','phone','email','notes','contacts','customerCode','taxNo','address','website'];
     if(Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'录入字段无效');
@@ -45,12 +58,13 @@ export function intakeCustomer(store, actor, body, requestId) {
     if(name.length>200)fail(400,'客户名称最多200字');
     return store.transaction(()=>{
       lock(store,actor,state);const current=store.load();
+      if(destination==='mine'&&!canIntakeOwnCustomer(current,actor))fail(403,'没有建立本人专属客户的权限，需要客户录入及本人客户查看、维护权限；未改为录入公海');
       const row={id:nextId(),type:'customer',tenantId:actor.tenantId,ownerId:actor.id,deptId:actor.deptId,status:'active',customerPhase:'潜在客户',customerLevel:'一般客户',...body,name,customerPool:'公海',customerRevision:0};
       const permitted=writableFields(rulesFor(current,actor,row,'create'));
       if(!permitted.includes('name')||Object.keys(body).some(key=>!permitted.includes(key)))fail(403,'没有录入这些客户资料的权限');
       for(const key of Object.keys(body).filter(key=>key!=='contacts'))if(typeof body[key]!=='string'||body[key].length>(key==='notes'?2000:200))fail(400,'客户字段格式无效');
       if (requestId) {
-        const previous = store.db.prepare('SELECT target,detail FROM audit WHERE tenantId=? AND actor=? AND action=? AND detail LIKE ?').get(actor.tenantId, actor.username, 'AI助手录入公海客户', requestId + ':%');
+        const previous = store.db.prepare('SELECT target,detail FROM audit WHERE tenantId=? AND actor=? AND action IN (?,?) AND detail LIKE ?').get(actor.tenantId, actor.username, 'AI助手录入公海客户', 'AI助手录入本人客户', requestId + ':%');
         if (previous) {
           if (previous.detail !== requestId + ':' + fingerprint) fail(409, '同一次提交的内容已改变，请开始新的录入');
           if (!current.resources.some(r => r.id === previous.target && r.tenantId === actor.tenantId)) fail(409, '该录入已处理，但记录已被移除，请核查客户列表');
@@ -60,6 +74,11 @@ export function intakeCustomer(store, actor, body, requestId) {
       if(current.resources.some(item=>item.tenantId===actor.tenantId&&item.type==='customer'&&normalize(item.name)===normalize(name)))fail(409,'该客户已录入，请核对现有客户，避免重复录入');
       validateResourceBusiness(current,actor,row,body);
       row.customerAssignments=[{at:new Date().toISOString(),actor:actor.realName,action:'录入公海',fromName:'信息录入',toName:'公海',reason:'录入客户信息，等待销售人员捞取'}];
+      if(destination==='mine') {
+        store.put('resources',row);store.audit(actor,'录入公海客户',row.id,'按用户意图继续领取到本人');
+        claimCustomer(store,store.load(),actor,row,0,'按用户意图录入并领取到我的客户');
+        store.audit(actor,requestId?'AI助手录入本人客户':'录入本人客户',row.id,requestId?requestId+':'+fingerprint:'完成录入公海及本人领取');return {id:row.id};
+      }
       store.put('resources',row);store.audit(actor,requestId?'AI助手录入公海客户':'录入公海客户',row.id,requestId?requestId+':'+fingerprint:'等待捞取');return {id:row.id};
 
     });
@@ -118,8 +137,8 @@ export function handleCrm({path,method,body,url,state,actor,store,send}) {
       const next={...row,customerRevision:(row.customerRevision||0)+1};
       let label;
       if(action==='claim') {
-        if(!canClaim(current,actor,row))fail(403,'当前客户不可领取或没有客户维护权限');
-        next.ownerId=actor.id;next.deptId=actor.deptId;next.customerPool='专属';label='领取客户';
+        const claimed=claimCustomer(store,current,actor,row,body.revision,reason);
+        return {id,revision:claimed.customerRevision,pool:claimed.customerPool,canOpen:!!projectResource(current,actor,claimed)};
       } else {
         if(!projectResource(current,actor,row))fail(404,'客户不存在或不可访问');
         if(action==='release') {

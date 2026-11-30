@@ -427,7 +427,7 @@ test('AI assistant uses real CRM authorization, persistence and isolated model t
       assert.deepEqual(
         requests.at(-1).body.tools[0].function.parameters.properties.action
           .enum,
-        ['draft'],
+        ['draft', 'save'],
       );
       const history = [
         { role: 'user', content: '你好，我叫小林' },
@@ -537,13 +537,20 @@ test('OpenAI Responses adapts natural replies and tools without weakening valida
     ],
   };
   let modelStatus = 200;
+  let researchResult;
+  let beforeResearch;
   const requests = [];
   const { server, store } = createApp({
     dbPath: ':memory:',
     assistantOptions: {
       configFile,
       fetchImpl: async (url, options) => {
-        requests.push({ url, body: JSON.parse(options.body) });
+        const body = JSON.parse(options.body);
+        requests.push({ url, body });
+        if (body.tools?.some((item) => item.type === 'web_search')) {
+          await beforeResearch?.();
+          return Response.json(researchResult);
+        }
         return Response.json(result, { status: modelStatus });
       },
     },
@@ -644,4 +651,79 @@ test('OpenAI Responses adapts natural replies and tools without weakening valida
   assert.equal(failed.status, 502);
   assert.ok(failed.message.includes('Responses'));
   assert.ok(!JSON.stringify(failed).includes('isolated-secret'));
+  modelStatus = 200;
+  result = {
+    status: 'completed',
+    output: [
+      {
+        type: 'function_call',
+        name: 'lookup_customer_public_info',
+        arguments: JSON.stringify({
+          companyName: '公开资料核验企业',
+          region: '杭州',
+          destination: 'mine',
+          customer: {
+            ...empty(),
+            name: '公开资料核验企业',
+            notes: '内部采购需求',
+            phone: '用户提供的电话',
+          },
+        }),
+      },
+    ],
+  };
+  const sourcedProfile = {
+    matched: true,
+    question: '',
+    fields: [
+      {
+        field: 'industry',
+        value: '软件',
+        sourceUrl: 'https://company.example/about',
+        sourceTitle: '企业官网',
+      },
+      {
+        field: 'phone',
+        value: '官网电话',
+        sourceUrl: 'https://company.example/about',
+        sourceTitle: '企业官网',
+      },
+    ],
+  };
+  researchResult = {
+    status: 'completed',
+    output: [
+      {
+        type: 'web_search_call',
+        action: { sources: [{ url: 'https://company.example/about' }] },
+      },
+      {
+        type: 'message',
+        role: 'assistant',
+        content: [
+          { type: 'output_text', text: JSON.stringify(sourcedProfile) },
+        ],
+      },
+    ],
+  };
+  const enriched = await send({
+    message: '帮我核实公开资料核验企业，内部采购需求，电话用户提供的电话',
+  });
+  assert.equal(enriched.status, 200);
+  assert.equal(enriched.data.action, 'research');
+  assert.equal(enriched.data.customer.notes, '内部采购需求');
+  assert.equal(enriched.data.customer.phone, '用户提供的电话');
+  assert.equal(enriched.data.customer.industry, '软件');
+  assert.equal(enriched.data.customer.destination, 'mine');
+  assert.equal(enriched.data.sources.length, 1);
+  assert.equal(store.load().resources.length, count);
+  const publicRequest = requests.at(-1).body;
+  assert.deepEqual(JSON.parse(publicRequest.input[1].content), {
+    companyName: '公开资料核验企业',
+    region: '杭州',
+  });
+  assert.ok(!JSON.stringify(publicRequest).includes('内部采购需求'));
+  assert.ok(!JSON.stringify(publicRequest).includes('用户提供的电话'));
+  beforeResearch = () => store.db.exec('DELETE FROM sessions');
+  assert.equal((await send({ message: '核实公开资料核验企业' })).status, 401);
 });
