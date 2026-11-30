@@ -1,0 +1,104 @@
+{
+  "fromVersion": 10,
+  "fromFingerprint": "830799899c9d9b2e0d60b80b0f8cab5ba546db3fe1c57cd3d557f74b8d771726",
+  "toVersion": 11,
+  "toFingerprint": "876b59b54edf8ab5276a8895bdcdf45fa5183d7a5a7b40ca28922f9a34c77f3a",
+  "columns": [
+    {
+      "table": "biz_tasks",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_defects",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_releases",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_testcases",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_testruns",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_techdesigns",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_codereviews",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_buildruns",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_environments",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_deployments",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_incidents",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_improvements",
+      "name": "productId",
+      "column": "product_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    }
+  ]
+}

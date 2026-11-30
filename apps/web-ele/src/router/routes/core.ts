@@ -22,6 +22,12 @@ const fallbackNotFoundRoute: RouteRecordRaw = {
 
 /** 基本路由，这些路由是必须存在的 */
 const coreRoutes: RouteRecordRaw[] = [
+  {
+    name: 'FilePreview',
+    path: '/file-preview',
+    component: () => import('#/components/file-preview/FilePreviewPage.vue'),
+    meta: { title: '文件预览', hideInMenu: true, hideInTab: true },
+  },
   /**
    * 根路由
    * 使用基础布局，作为所有页面的父级容器，子级就不必配置BasicLayout。

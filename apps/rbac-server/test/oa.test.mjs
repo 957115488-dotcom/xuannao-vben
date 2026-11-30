@@ -284,7 +284,7 @@ test('OA persistence, scopes, field protection and workflow transitions', async 
     const created = await req('/oa/employees', root, 'POST', body);
     assert.equal(created.status, 200);
     assert.equal(created.data.username, 'xnemp9901');
-    assert.equal(created.data.initialPassword, '12345678');
+    assert.match(created.data.initialPassword, /^Aa1![A-Za-z0-9_-]{24}$/);
     const employee = store.load().employees.find(row => row.id === created.data.id);
     assert.equal(employee.employeeNo, 'EMP9901');
     const user = store.load().users.find(row => row.id === employee.ownerId);
@@ -295,7 +295,7 @@ test('OA persistence, scopes, field protection and workflow transitions', async 
     assert.deepEqual(user.roleIds, ['staff']);
     assert.notEqual(user.passwordHash, '12345678');
     assert(!JSON.stringify(user).includes('12345678'));
-    assert.equal((await req('/auth/login', null, 'POST', { username: created.data.username, password: '12345678' })).status, 200);
+    assert.equal((await req('/auth/login', null, 'POST', { username: created.data.username, password: created.data.initialPassword })).status, 200);
     assert.equal((await req('/oa/employees', root, 'POST', body)).status, 409);
     assert.equal((await req('/oa/employees', root, 'POST', { ...body, employeeNo: 'emp9901' })).status, 409);
     assert.equal((await req(`/oa/employees/${employee.id}`, root, 'PUT', { employeeNo: ' eMp9901 ' })).status, 200);

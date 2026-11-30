@@ -10,6 +10,7 @@ const baseOaFieldLabels: Record<string, Record<string, string>> = {
     ownerId: '关联账号',
     employeeNo: '工号',
     position: '岗位',
+    gradeId: '职级',
     joinDate: '入职日期',
     status: '在职状态',
     phone: '联系电话',
@@ -173,6 +174,7 @@ export interface OaContext {
   nextEmployeeNo: string;
   create: Record<string, { allowed: boolean; writable: string[] }>;
   depts: { id: string; name: string; parentId: string }[];
+  employeeGrades: { active?: boolean; id: string; name: string; code: string; category: string; deptId: string; department: string }[];
   employeePositions: { name: string; deptId: string }[];
   employeeCandidates: {
     id: string;
@@ -223,6 +225,7 @@ export const oaApi = {
     requestClient.get<{ items: OaRow[]; total: number }>(`/oa/${table}`, {
       params,
     }),
+  confirmEmployee: (id: string) => requestClient.post(`/oa/employees/${id}/confirm`, {}),
   employee: (id: string, body: unknown) =>
     id
       ? requestClient.put<{ id: string; username?: string; initialPassword?: string }>(`/oa/employees/${id}`, body)

@@ -1,11 +1,28 @@
 <script setup lang="ts">
+import type { ColumnFilter } from "#/components/dense-table/filters";
+import { employeeFieldRequired } from './employee-validation';
+import { useFilterDraft } from '#/components/people-office/useFilterDraft';
+import { actionIcons } from '#/components/people-office/icons';
+import { createLatestRequest } from '#/components/people-office/latest-request';
+import ElDialog from '#/components/people-office/PeopleOfficeDialog';
+import FilePreviewButton from '#/components/file-preview/FilePreviewButton.vue';
+import { fileBlob } from '#/components/file-preview/open';
+
+import DepartmentFilter from '#/components/department-filter/DepartmentFilter.vue';
+import { useDepartmentFilter } from '#/components/department-filter/useDepartmentFilter';
+
+import ListTable from '#/components/dense-table/ListTable';
+import { useListPageSize } from '#/components/dense-table/useListPageSize';
+
+import EmployeeGradeSelect from './EmployeeGradeSelect.vue';
+import type { ColumnSort } from '#/components/dense-table/context';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   ElButton,
   ElDatePicker,
   ElDescriptions,
   ElDescriptionsItem,
-  ElDialog,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -14,11 +31,8 @@ import {
   ElMessage,
   ElMessageBox,
   ElOption,
-  ElPagination,
   ElPopover,
   ElSelect,
-  ElTable,
-  ElTableColumn,
   ElTag,
   ElTooltip,
   ElTreeSelect,
@@ -46,6 +60,7 @@ import {
   withAttendanceWorkedMs,
 } from './attendance-overview';
 import { downloadXlsx, type ExcelCellValue } from './xlsx';
+const columnFilters = ref<ColumnFilter[]>([]);
 
 const props = defineProps<{
   kind: 'employees' | 'attendance' | 'leaves' | 'approvals';
@@ -88,15 +103,15 @@ const rows = ref<OaRow[]>([]),
   page = ref(1),
   query = ref('');
 const status = ref(props.kind === 'approvals' ? 'pending' : '');
-const sortField = ref('');
-const sortOrder = ref('');
 const vLoading = ElLoading.directive;
 const columns = computed(() =>
-  Object.keys(labels.value).filter(
-    (key) =>
-      key !== 'ownerId' && rows.value.some((row) => Object.hasOwn(row, key)),
-  ),
+  Object.keys(labels.value).filter((key) => key !== 'ownerId'),
 );
+const listLoading = ref(false);
+const rowRequests = createLatestRequest();
+const overviewRequests = createLatestRequest();
+const refreshRequests = createLatestRequest();
+onBeforeUnmount(() => { rowRequests.invalidate(); overviewRequests.invalidate(); refreshRequests.invalidate(); });
 
 const canExport = computed(() =>
   rows.value.some((row) => row._access.canExport),
@@ -240,6 +255,7 @@ const employeeFields = [
   'deptId',
   'employeeNo',
   'position',
+  'gradeId',
   'joinDate',
   'status',
   'phone',
@@ -254,21 +270,8 @@ const employeeFields = [
   'emergencyContactPhone',
   'notes',
 ];
-const employeeRequiredFields = [
-  'name',
-  'deptId',
-  'employeeNo',
-  'position',
-  'joinDate',
-  'status',
-  'phone',
-  'gender',
-  'birthDate',
-  'idNumber',
-  'education',
-  'emergencyContact',
-  'emergencyContactPhone',
-];
+const originalEmployee = ref<Record<string, unknown> | null>(null);
+const requiredEmployeeField = (field: string) => employeeFieldRequired(field, originalEmployee.value);
 const leaveOpen = ref(false);
 const editingLeaveId = ref<string | null>(null);
 const leave = ref({
@@ -324,6 +327,7 @@ function display(row: OaRow, key: string) {
   if (row._access.fields[key] === 'mask') return value;
   if (key === 'deptId')
     return context.value?.depts.find((d) => d.id === value)?.name || value;
+  if (key === 'gradeId') return context.value?.employeeGrades.find(g=>g.id===value)?.code || '原关联职级';
   if (key === 'status') return statusLabels[value] || value;
   if (key === 'leaveType') return leaveTypes[value] || value;
   if (key === 'gender') return employeeGenderLabels[value] || value;
@@ -349,10 +353,9 @@ function excelCellValue(row: OaRow, key: string): ExcelCellValue {
 function attendanceListParams() {
   const params: Record<string, unknown> = {
     q: query.value,
-    page: page.value,
-    status: status.value,
-    sortField: sortField.value,
-    sortOrder: sortOrder.value,
+    ...(props.kind === 'leaves' ? { deptId: department.value, includeChildren: includeChildren.value } : {}),
+    size: listPageSize.value, page: page.value,
+    status: status.value, columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
   };
   if (props.kind === 'attendance') {
     if (selectedAttendanceDate.value) {
@@ -404,20 +407,27 @@ async function listAllAttendanceRows(params: Record<string, unknown>) {
   return listAllOaRows('attendance', params);
 }
 async function loadRows() {
+  const isCurrent = rowRequests.begin();
+  const requestParams = attendanceListParams();
+  const requestedSize = listPageSize.value;
+  const requestedPage = page.value;
+  listLoading.value = true;
+  failure.value = '';
   try {
     if (
       props.kind === 'attendance' &&
       legacyAttendanceApi.value
     ) {
-      const params = attendanceListParams();
+      const params = { ...requestParams };
       const startDate = (params.startDate as string) || '';
       const endDate = (params.endDate as string) || '';
-      const ownerId = attendanceEmployee.value;
+      const ownerId = String(params.ownerId || '');
       delete params.page;
       delete params.ownerId;
       delete params.startDate;
       delete params.endDate;
       const allRows = await listAllAttendanceRows(params);
+      if (!isCurrent()) return;
       const filtered = allRows.filter(
         (row) =>
           (!ownerId || row.ownerId === ownerId) &&
@@ -426,23 +436,27 @@ async function loadRows() {
               row.workDate >= startDate &&
               row.workDate <= endDate)),
       );
-      const start = (page.value - 1) * 20;
+      const start = (requestedPage - 1) * requestedSize;
       rows.value = filtered
-        .slice(start, start + 20)
+        .slice(start, start + requestedSize)
         .map((row) => withAttendanceWorkedMs(row));
       total.value = filtered.length;
       return;
     }
-    const result = await oaApi.list(props.kind, attendanceListParams());
+    const result = await oaApi.list(props.kind, requestParams);
+    if (!isCurrent()) return;
     rows.value =
       props.kind === 'attendance'
         ? result.items.map((row) => withAttendanceWorkedMs(row))
         : result.items;
     total.value = result.total;
   } catch {
+    if (!isCurrent()) return;
     rows.value = [];
     total.value = 0;
     failure.value = '加载失败，请刷新重试。';
+  } finally {
+    if (isCurrent()) listLoading.value = false;
   }
 }
 async function loadExpectedAttendanceCount() {
@@ -458,11 +472,13 @@ async function loadExpectedAttendanceCount() {
 }
 async function loadAttendanceOverview() {
   if (props.kind !== 'attendance' || !attendanceRange.value) return;
+  const isCurrent = overviewRequests.begin();
   attendanceOverviewLoading.value = true;
   const startDate = attendanceRange.value[0];
   const endDate = attendanceRange.value[1];
   const ownerId = attendanceEmployee.value;
   const applyOverview = (overview: OaAttendanceOverview) => {
+    if (!isCurrent()) return;
     attendanceOverview.value = overview;
     for (const employee of overview.employees)
       attendanceEmployeeNames.value[employee.ownerId] = employee.name;
@@ -489,9 +505,11 @@ async function loadAttendanceOverview() {
       endDate,
       ...(ownerId ? { ownerId } : {}),
     });
+    if (!isCurrent()) return;
     legacyAttendanceApi.value = false;
     applyOverview(overview);
   } catch (error) {
+    if (!isCurrent()) return;
     if (!isNotFoundError(error)) {
       attendanceOverview.value = undefined;
       return;
@@ -500,17 +518,24 @@ async function loadAttendanceOverview() {
     try {
       await loadOverviewFromRows();
     } catch {
-      attendanceOverview.value = undefined;
+      if (isCurrent()) attendanceOverview.value = undefined;
     }
   } finally {
-    attendanceOverviewLoading.value = false;
+    if (isCurrent()) attendanceOverviewLoading.value = false;
   }
 }
 async function refresh(resetToToday = false) {
+  const isCurrent = refreshRequests.begin();
+  rowRequests.invalidate();
+  overviewRequests.invalidate();
+  listLoading.value = false;
+  attendanceOverviewLoading.value = false;
   loading.value = true;
   failure.value = '';
   try {
-    context.value = await oaApi.context();
+    const nextContext = await oaApi.context();
+    if (!isCurrent()) return;
+    context.value = nextContext;
     if (props.kind === 'attendance') {
       if (!attendanceRange.value) attendanceRange.value = currentMonthRange();
       if (resetToToday || !attendanceInitialized.value) {
@@ -538,32 +563,22 @@ async function refresh(resetToToday = false) {
         loadAttendanceOverview(),
         loadExpectedAttendanceCount(),
       ]);
-      if (!wasLegacy && legacyAttendanceApi.value) await loadRows();
+      if (isCurrent() && !wasLegacy && legacyAttendanceApi.value) await loadRows();
     } else {
       await loadRows();
     }
   } catch {
+    if (!isCurrent()) return;
     rows.value = [];
     total.value = 0;
     failure.value = '加载失败，请刷新重试。';
   } finally {
-    loading.value = false;
+    if (isCurrent()) loading.value = false;
   }
 }
 function search() {
   page.value = 1;
   void refresh();
-}
-function applyAttendanceFilters() {
-  page.value = 1;
-  selectedAttendanceDate.value = '';
-  void refresh();
-}
-function changeAttendanceRange(range: [string, string] | null) {
-  attendanceRange.value = range;
-  if (attendanceRange.value)
-    attendanceCalendarMonth.value = attendanceRange.value[0].slice(0, 7);
-  applyAttendanceFilters();
 }
 function resetAttendanceFilters() {
   attendanceEmployee.value = '';
@@ -608,19 +623,6 @@ function clearAttendanceDate() {
   void loadRows();
 }
 
-function handleSortChange({
-  prop,
-  order,
-}: {
-  prop: string | null;
-  order: 'ascending' | 'descending' | null;
-}) {
-  sortField.value = prop || '';
-  sortOrder.value =
-    order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : '';
-  page.value = 1;
-  void refresh();
-}
 
 async function mutate(operation: () => Promise<unknown>, success: string) {
   saving.value = true;
@@ -647,6 +649,7 @@ async function editEmployee(row?: OaRow) {
     }
   }
   employeeId.value = row?.id || '';
+  originalEmployee.value = row ? { ...row } : null;
   employeeMaterials.value = [...(row?._attachments || [])];
   originalPosition.value = { name: row?.position || '', deptId: row?.deptId || '' };
   writable.value =
@@ -660,7 +663,7 @@ async function editEmployee(row?: OaRow) {
 async function saveEmployee() {
   const missingRequired = writable.value.filter(
     (f) =>
-      employeeRequiredFields.includes(f) && !String(values.value[f] ?? '').trim(),
+      requiredEmployeeField(f) && !String(values.value[f] ?? '').trim(),
   );
   if (missingRequired.length) {
     ElMessage.warning(
@@ -892,6 +895,20 @@ onActivated(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('oa:clock', handleClockChange);
 });
+
+const columnSort = ref('');
+function onColumnSort(sort: ColumnSort | null) { columnSort.value = sort ? JSON.stringify(sort) : ''; page.value = 1; void loadRows(); }
+const listPageSize = useListPageSize();
+const { department, departments: departmentOptions, includeChildren } = useDepartmentFilter(computed(() => context.value?.depts ?? []));
+const { draft: filterDraft, apply: commitFilterDraft, reset: resetFilterDraft } = useFilterDraft({ attendanceEmployee, attendanceRange, query, status, department, includeChildren });
+function applyFilterDraft() {
+  const rangeChanged = JSON.stringify(attendanceRange.value) !== JSON.stringify(filterDraft.attendanceRange);
+  commitFilterDraft();
+  if (props.kind === 'attendance' && rangeChanged) {
+    selectedAttendanceDate.value = '';
+    attendanceCalendarMonth.value = attendanceRange.value?.[0].slice(0, 7) || '';
+  }
+}
 </script>
 
 <template>
@@ -903,9 +920,12 @@ onBeforeUnmount(() => {
     :error="failure"
     @refresh="refresh"
   >
+    <template v-if="kind === 'attendance'" #actions-prefix>
+      <span class="muted attendance-time">北京时间 · {{ context?.today }}</span>
+    </template>
     <template #actions>
-      <ElButton v-if="canExport" @click="exportRows">导出数据</ElButton>
-      <ElButton
+      <ElButton :icon="actionIcons.download" v-if="canExport" @click="exportRows">导出数据</ElButton>
+      <ElButton :icon="actionIcons.add"
         v-if="kind === 'employees' && context?.create.oa_employee?.allowed"
         type="primary"
         @click="editEmployee()"
@@ -919,60 +939,7 @@ onBeforeUnmount(() => {
       >
     </template>
     <section v-if="kind === 'attendance'" class="attendance-overview">
-      <div class="attendance-filters">
-        <ElSelect
-          v-model="attendanceEmployee"
-          placeholder="全部员工"
-          clearable
-          filterable
-          style="width: 180px"
-          @change="search"
-        >
-          <ElOption label="全部员工" value="" />
-          <ElOption
-            v-for="employee in attendanceEmployeeOptions"
-            :key="employee.ownerId"
-            :label="employeeOptionLabel(employee)"
-            :value="employee.ownerId"
-          />
-        </ElSelect>
-        <ElDatePicker
-          v-model="attendanceRange"
-          type="daterange"
-          value-format="YYYY-MM-DD"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :clearable="false"
-          unlink-panels
-          style="width: 260px"
-          @update:model-value="changeAttendanceRange"
-        />
-        <ElInput
-          v-model="query"
-          placeholder="搜索可见字段"
-          clearable
-          style="width: 200px"
-          @keyup.enter="search"
-          @clear="search"
-        />
-        <ElSelect
-          v-model="status"
-          placeholder="全部状态"
-          clearable
-          style="width: 140px"
-          @change="search"
-          ><ElOption
-            v-for="key in statusOptions"
-            :key="key"
-            :label="statusLabels[key]"
-            :value="key"
-        /></ElSelect>
-        <ElButton @click="search">搜索</ElButton>
-        <ElButton @click="resetAttendanceFilters">重置</ElButton>
-      </div>
-      <span class="muted attendance-time"
-        >北京时间 · {{ context?.today }}</span
-      >
+
     </section>
     <div
       class="attendance-content"
@@ -992,7 +959,10 @@ onBeforeUnmount(() => {
           @select="toggleAttendanceDate"
           @update:month="changeAttendanceMonth"
         />
-        <div class="attendance-stats">
+      </aside>
+      <div class="attendance-list-panel">
+        <div v-if="kind === 'attendance'" class="attendance-summary" role="group" aria-label="考勤范围与统计">
+          <span class="attendance-summary-date" title="当前考勤日期范围">{{ selectedAttendanceDate || attendanceRange?.join(' ～ ') || '全部日期' }}</span>
           <div class="attendance-stat">
             <span>出勤天数</span>
             <strong>{{ attendanceSummary.attendedDays }} 天</strong>
@@ -1015,56 +985,92 @@ onBeforeUnmount(() => {
               {{ attendanceSummary.openCount }} 条
             </strong>
           </div>
-        </div>
-      </aside>
-      <div class="attendance-list-panel">
-        <div
-          v-if="kind === 'attendance' && selectedAttendanceDate"
-          class="attendance-date-filter"
-        >
-          <span>正在查看 {{ selectedAttendanceDate }} 的考勤明细</span>
-          <ElButton link type="primary" @click="clearAttendanceDate"
+          <ElButton v-if="selectedAttendanceDate" class="attendance-summary-reset" link type="primary" @click="clearAttendanceDate"
             >查看整个时间段</ElButton
           >
         </div>
-        <div v-if="kind !== 'attendance'" class="toolbar">
-          <div class="filters">
-            <ElInput
-              v-model="query"
-              placeholder="搜索可见字段"
+
+    <ListTable :column-filters="columnFilters" @column-filter="columnFilters = $event" v-model:page="page" v-model:page-size="listPageSize" :remote-total="total" @page-change="loadRows" @size-change="loadRows" table-key="OaList-1" remote-sort @column-sort="onColumnSort"
+      :data="rows"
+      v-loading="loading || listLoading"
+      border
+      row-key="id"
+      size="small"
+      stripe
+     @filters-apply="applyFilterDraft(); search()" @filters-reset="kind === 'attendance' ? resetAttendanceFilters() : (query = '', status = '', department = '', includeChildren = true, search()); resetFilterDraft()">
+<template #filter-prefix><template v-if="kind === 'attendance'"><ElSelect data-filter-key="ownerId"
+          v-model="filterDraft.attendanceEmployee"
+          placeholder="全部员工"
+          clearable
+          filterable
+          style="width: 180px"
+
+        >
+          <ElOption label="全部员工" value="" />
+          <ElOption
+            v-for="employee in attendanceEmployeeOptions"
+            :key="employee.ownerId"
+            :label="employeeOptionLabel(employee)"
+            :value="employee.ownerId"
+          />
+        </ElSelect>
+<ElDatePicker data-filter-key="date"
+          v-model="filterDraft.attendanceRange"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          :clearable="false"
+          unlink-panels
+          style="width: 260px"
+
+        />
+<ElInput data-filter-key="__keyword" :prefix-icon="actionIcons.search"
+          v-model="filterDraft.query"
+          placeholder="搜索姓名、工号或关键词"
+          clearable
+          style="width: 200px"
+          @keyup.enter="applyFilterDraft(); search()"
+
+        />
+<ElSelect data-filter-key="status"
+          v-model="filterDraft.status"
+          placeholder="全部状态"
+          clearable
+          style="width: 140px"
+
+          ><ElOption
+            v-for="key in statusOptions"
+            :key="key"
+            :label="statusLabels[key]"
+            :value="key"
+        /></ElSelect></template>
+<template v-if="kind !== 'attendance'"><DepartmentFilter data-filter-key="deptId" v-if="kind === 'leaves'" v-model="filterDraft.department" v-model:include-children="filterDraft.includeChildren" :departments="departmentOptions"  />
+<ElInput data-filter-key="__keyword" :prefix-icon="actionIcons.search"
+              v-model="filterDraft.query"
+              placeholder="搜索姓名、工号或关键词"
               clearable
               style="width: 250px"
-              @keyup.enter="search"
-              @clear="search"
+              @keyup.enter="applyFilterDraft(); search()"
+
             />
-            <ElSelect
-              v-model="status"
+<ElSelect data-filter-key="status"
+              v-model="filterDraft.status"
               placeholder="全部状态"
               clearable
               style="width: 150px"
-              @change="search"
+
               ><ElOption
                 v-for="key in statusOptions"
                 :key="key"
                 :label="statusLabels[key]"
                 :value="key"
-            /></ElSelect>
-            <ElButton @click="search">搜索</ElButton>
-          </div>
-        </div>
-    <ElTable
-      :data="rows"
-      v-loading="loading"
-      border
-      row-key="id"
-      size="small"
-      stripe
-      @sort-change="handleSortChange"
-    >
+            /></ElSelect></template></template>
+
       <ElTableColumn
         v-for="key in columns"
         :key="key"
-        :prop="key"
+        :prop="key" :filter-departments="key === 'deptId' ? context?.depts || [] : undefined" :filter-kind="['position','gradeId'].includes(key) ? 'select' : undefined" :filter-options="key === 'position' ? [...new Set((context?.employeePositions || []).map(p => p.name))] : key === 'gradeId' ? (context?.employeeGrades || []).map(g => ({value:g.id,label:g.code + ' · ' + g.name + ' · ' + g.department})) : undefined" :filter-scale="key === 'workedMs' ? 3600000 : 1" :sort-labels="key === 'status' ? statusLabels : key === 'leaveType' ? leaveTypes : key === 'gender' ? employeeGenderLabels : key === 'education' ? employeeEducationLabels : key === 'deptId' ? Object.fromEntries((context?.depts || []).map(d => [d.id,d.name])) : undefined"
         :label="labels[key]"
         sortable="custom"
         :min-width="
@@ -1091,7 +1097,7 @@ onBeforeUnmount(() => {
           ><span v-else>{{ display(row as OaRow, key) }}</span></template
         >
       </ElTableColumn>
-      <ElTableColumn
+      <ElTableColumn :sort-keys="['_attachments', 'name']" :filter-keys="['attachmentNames']"
         v-if="kind === 'employees'"
         label="入职资料"
         width="260"
@@ -1125,7 +1131,7 @@ onBeforeUnmount(() => {
                   </ElTooltip>
                   <div class="employee-material-meta">{{ attachmentLabels[attachment.category] || attachment.category }} · {{ materialSize(attachment.size) }}</div>
                 </div>
-                <ElButton link type="primary" size="small" :aria-label="`下载 ${attachment.name}`" @click="downloadEmployeeMaterial(row as OaRow, attachment)">下载</ElButton>
+                <FilePreviewButton :name="attachment.name" :load="async () => fileBlob(await oaApi.attachment(row.id, attachment.id))" /><ElButton link type="primary" size="small" :aria-label="`下载 ${attachment.name}`" @click="downloadEmployeeMaterial(row as OaRow, attachment)">下载</ElButton>
               </div>
             </div>
           </ElPopover>
@@ -1138,7 +1144,7 @@ onBeforeUnmount(() => {
         fixed="right"
         width="140"
         ><template #default="{ row }">
-          <ElButton
+          <ElButton :icon="actionIcons.edit"
             v-if="kind === 'employees' && row._access.writable.length"
             link
             type="primary"
@@ -1176,17 +1182,7 @@ onBeforeUnmount(() => {
             kind === 'approvals' ? '暂无需要你处理的申请' : '当前范围内暂无记录'
           "
       /></template>
-    </ElTable>
-    <div class="table-footer">
-      <span>仅显示你有权访问的数据。</span
-      ><ElPagination
-        v-model:current-page="page"
-        :total="total"
-        :page-size="20"
-        layout="total, prev, pager, next"
-        @current-change="() => refresh()"
-      />
-    </div>
+    </ListTable>
       </div>
     </div>
     <template #dialogs>
@@ -1195,14 +1191,14 @@ onBeforeUnmount(() => {
         :title="employeeId ? '编辑员工档案' : '新增员工档案'"
         width="min(760px, 94vw)"
         top="5vh"
-        class="employee-editor-dialog"
+        class="employee-editor-dialog" :show-close="!saving" :close-on-press-escape="!saving"
       >
         <ElForm class="employee-editor-form" label-position="top">
           <ElFormItem
             v-for="key in employeeFields"
             :key="key"
             :label="labels[key]"
-            :required="writable.includes(key) && employeeRequiredFields.includes(key)"
+            :required="writable.includes(key) && requiredEmployeeField(key)"
             :class="{ 'is-wide': key === 'notes' }"
           >
             <ElTreeSelect
@@ -1232,6 +1228,7 @@ onBeforeUnmount(() => {
             >
               <ElOption v-for="position in employeePositionOptions" :key="position" :label="position" :value="position" />
             </ElSelect>
+            <EmployeeGradeSelect v-else-if="key==='gradeId'" v-model="values.gradeId" :grades="context?.employeeGrades||[]" :dept-id="values.deptId" :position="values.position" :join-date="values.joinDate" :disabled="!writable.includes('gradeId')" :can-preview="!!context?.create.oa_payroll?.allowed" />
             <ElSelect
               v-else-if="key === 'status'"
               v-model="values[key]"
@@ -1290,13 +1287,13 @@ onBeforeUnmount(() => {
         </ElForm>
         <template #footer
           ><ElButton @click="editorOpen = false">取消</ElButton
-          ><ElButton type="primary" :loading="saving" @click="saveEmployee"
-            >保存档案</ElButton
+          ><ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="saveEmployee"
+            >保存</ElButton
           ></template
         >
       </ElDialog>
       <ElDialog v-model="leaveOpen" :title="editingLeaveId ? '修改请假' : '申请请假'" width="min(640px, 95vw)">
-        <ElForm label-position="left" label-width="88px">
+        <ElForm label-position="top">
           <ElFormItem label="请假类型" required>
             <ElSelect v-model="leave.leaveType">
               <ElOption
@@ -1370,7 +1367,7 @@ onBeforeUnmount(() => {
           ></template
         >
       </ElDialog>
-      <ElDialog v-model="leaveDurationDetailOpen" title="时长明细" width="min(460px, 95vw)">
+      <ElDialog :read-only="true" v-model="leaveDurationDetailOpen" title="时长明细" width="min(460px, 95vw)">
         <div class="leave-duration-detail">
           <p class="leave-duration-total">
             当前请假时长：
@@ -1378,10 +1375,11 @@ onBeforeUnmount(() => {
           </p>
           <table class="leave-schedule-table">
             <thead>
-              <tr><th>规则</th><th>上午</th><th>下午</th></tr>
+              <tr><th>序号</th><th>规则</th><th>上午</th><th>下午</th></tr>
             </thead>
             <tbody>
-              <tr v-for="item in leaveWorkSchedule" :key="item.name">
+              <tr v-for="(item, index) in leaveWorkSchedule" :key="item.name">
+                <td>{{ index + 1 }}</td>
                 <td>{{ item.name }}</td>
                 <td>{{ item.am }}</td>
                 <td>{{ item.pm }}</td>
@@ -1641,9 +1639,9 @@ onBeforeUnmount(() => {
 
 .attendance-content.is-split {
   display: grid;
-  grid-template-columns: minmax(420px, 460px) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 400px) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .attendance-calendar-panel,
@@ -1654,19 +1652,19 @@ onBeforeUnmount(() => {
 .attendance-calendar-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  /* Let the list set the row height; the calendar must not stretch the page. */
+  contain: size;
+  min-height: 240px;
+  overflow-y: auto;
 }
 
-.attendance-list-panel > .attendance-date-filter {
-  margin-bottom: 10px;
+.attendance-calendar-panel > * {
+  flex-shrink: 0;
 }
 
 .attendance-list-panel .toolbar {
   margin-bottom: 10px;
-}
-
-.attendance-list-panel .table-footer {
-  margin-top: 10px;
 }
 
 .attendance-filters {
@@ -1678,23 +1676,42 @@ onBeforeUnmount(() => {
 }
 
 .attendance-time {
-  margin-left: auto;
   white-space: nowrap;
 }
 
-.attendance-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.attendance-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: var(--el-color-primary-light-9);
+  border-radius: 8px;
+}
+
+.attendance-summary-date {
+  flex-shrink: 0;
+  color: var(--el-color-primary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.attendance-summary-reset {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .attendance-stat {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  background: var(--el-fill-color-lighter);
-  border-radius: 8px;
+  align-items: baseline;
+  flex-shrink: 0;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--el-border-color);
 }
 
 .attendance-stat span {
@@ -1703,7 +1720,7 @@ onBeforeUnmount(() => {
 }
 
 .attendance-stat strong {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1711,22 +1728,14 @@ onBeforeUnmount(() => {
   color: var(--el-color-warning);
 }
 
-.attendance-date-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
-  border-radius: 8px;
-  font-size: 13px;
-}
-
 @media (max-width: 960px) {
   .attendance-content.is-split {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .attendance-calendar-panel {
+    contain: none;
+    overflow-y: visible;
   }
 }
 
@@ -1745,14 +1754,6 @@ onBeforeUnmount(() => {
     width: 100% !important;
   }
 
-  .attendance-time {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .attendance-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 520px) {

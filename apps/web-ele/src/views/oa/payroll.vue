@@ -1,4 +1,18 @@
 <script setup lang="ts">
-import HrList from './HrList.vue';
+import { watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+const route = useRoute(),
+  router = useRouter();
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path === '/oa/payroll')
+      void router.replace({
+        path: route.query.slipId ? '/oa/my-payslips' : '/oa/payroll-batches',
+        query: route.query,
+      });
+  },
+  { immediate: true },
+);
 </script>
-<template><HrList kind="payroll" /></template>
+<template><div /></template>

@@ -1,9 +1,27 @@
 <script setup lang="ts">
+import type { ColumnFilter } from "#/components/dense-table/filters";
+import { useFilterDraft } from '#/components/people-office/useFilterDraft';
+import { actionIcons } from '#/components/people-office/icons';
+import { peopleOfficeStatusType } from '#/components/people-office/status';
+import ElDialog from '#/components/people-office/PeopleOfficeDialog';
+import { departmentDisplayRow } from './department-display';
+import FilePreviewButton from '#/components/file-preview/FilePreviewButton.vue';
+import { fileBlob, openFilePreview } from '#/components/file-preview/open';
+
+import DepartmentFilter from '#/components/department-filter/DepartmentFilter.vue';
+import { useDepartmentFilter } from '#/components/department-filter/useDepartmentFilter';
+
+import ListTable from '#/components/dense-table/ListTable';
+import { useListPageSize } from '#/components/dense-table/useListPageSize';
+
+import EmployeeGradeSelect from './EmployeeGradeSelect.vue';
+import type { ColumnSort } from '#/components/dense-table/context';
+import ElTable from '#/components/dense-table/DenseTable.vue';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
   ElButton,
   ElDatePicker,
-  ElDialog,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -11,10 +29,7 @@ import {
   ElInputNumber,
   ElMessage,
   ElOption,
-  ElPagination,
   ElSelect,
-  ElTable,
-  ElTableColumn,
   ElTag,
   ElTooltip,
   ElTree,
@@ -32,11 +47,17 @@ import ContractAttachmentList from './ContractAttachmentList.vue';
 import { attachmentTableRows } from './contract-attachment-rows';
 import { compareText } from './table-sort';
 import { downloadBlob, downloadXlsx, type ExcelCellValue } from './xlsx';
+const columnFilters = ref<ColumnFilter[]>([]);
 
 const props = defineProps<{
   kind: keyof typeof hrModules;
   merged?: boolean;
 }>();
+const offboardingEmployeeId = ref('');
+function selectOffboardingEmployee(id: string) {
+  offboardingEmployeeId.value = id;
+  values.value.name = employeeRows.value.find(employee => employee.id === id)?.name || '';
+}
 
 type HrKind = keyof typeof hrModules;
 const effectiveKind = computed<HrKind>(() => props.kind);
@@ -143,6 +164,10 @@ function fieldSelectOptions(
   key: string,
   field?: { options?: Record<string, string> },
 ) {
+  if (props.kind === 'offboarding' && key === 'status') {
+    const allowed = !editingRow.value ? ['pending'] : editingRow.value.status === 'pending' ? ['pending','processing','cancelled'] : ['processing','completed','cancelled'];
+    return Object.fromEntries(Object.entries(field?.options || {}).filter(([value]) => allowed.includes(value)));
+  }
   return key === 'contractType'
     ? contractTypeOptions.value
     : (field?.options ?? {});
@@ -164,6 +189,7 @@ function ensureContractTypeOption(value: string) {
 const onboardingFields: OnboardingField[] = [
   { key: 'employeeNo', label: '工号', type: 'text', required: true },
   { key: 'position', label: '岗位', type: 'text', required: true },
+  { key: 'gradeId', label: '职级与默认薪资', type: 'select', required: true },
   { key: 'joinDate', label: '入职日期', type: 'date', required: true },
   {
     key: 'status',
@@ -242,8 +268,6 @@ const total = ref(0);
 const page = ref(1);
 const query = ref('');
 const status = ref('');
-const sortField = ref('');
-const sortOrder = ref('');
 const editorOpen = ref(false);
 const editingId = ref('');
 const editingRow = ref<HrRow>();
@@ -883,44 +907,54 @@ async function refresh() {
     }
     let result = await hrApi.list(effectiveKind.value, {
       q: query.value,
-      page: isContract.value ? 1 : page.value,
-      status: status.value,
-      sortField: sortField.value,
-      sortOrder: sortOrder.value,
+      page: isContract.value || isOrganization.value ? 1 : page.value,
+      size: listPageSize.value,
+      ...(props.kind === 'offboarding' ? { deptId: department.value, includeChildren: includeChildren.value } : {}),
+      status: status.value, columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
     });
-    if (isContract.value && result.items.some((row) => !row._rowKey)) {
+    if (isOrganization.value) {
+      // A department tree needs every page, including parents and their children.
+      const records: HrRow[] = [...result.items];
+      for (let currentPage = 2; currentPage <= Math.ceil(result.total / listPageSize.value); currentPage++) {
+        const batch = await hrApi.list(effectiveKind.value, {
+          q: query.value, page: currentPage, size: listPageSize.value,
+          status: status.value, columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
+        });
+        records.push(...batch.items);
+      }
+      rows.value = records.map(row => departmentDisplayRow(row, context.value?.depts || []));
+      total.value = result.total;
+    } else if (isContract.value && result.items.some((row) => !row._rowKey)) {
       // A server started before the attachment-row change may still return
       // grouped records. Expand all pages before computing row pagination.
       const records: HrRow[] = [];
-      const pageCount = Math.ceil(result.total / 20);
+      const pageCount = Math.ceil(result.total / listPageSize.value);
       for (let currentPage = 1; currentPage <= pageCount; currentPage++) {
         const batch = currentPage === 1 ? result : await hrApi.list(effectiveKind.value, {
           q: query.value,
-          page: currentPage,
-          status: status.value,
-          sortField: sortField.value,
-          sortOrder: sortOrder.value,
+          page: currentPage, size: listPageSize.value,
+          status: status.value, columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
         });
         records.push(...batch.items);
       }
       const expanded = attachmentTableRows(records);
       total.value = expanded.length;
-      page.value = Math.min(page.value, Math.max(1, Math.ceil(expanded.length / 20)));
-      rows.value = expanded.slice((page.value - 1) * 20, page.value * 20);
+      page.value = Math.min(page.value, Math.max(1, Math.ceil(expanded.length / listPageSize.value)));
+      rows.value = expanded.slice((page.value - 1) * listPageSize.value, page.value * listPageSize.value);
     } else {
       if (isContract.value && page.value > 1) {
         result = await hrApi.list(effectiveKind.value, {
-          q: query.value, page: page.value, status: status.value,
-          sortField: sortField.value, sortOrder: sortOrder.value,
+          q: query.value, size: listPageSize.value, page: page.value, status: status.value, columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
         });
       }
-      rows.value = isContract.value ? attachmentTableRows(result.items) : result.items;
+      rows.value = isContract.value ? attachmentTableRows(result.items) :
+        isOrganization.value || isRecruitment.value ? result.items.map(row => departmentDisplayRow(row, context.value?.depts || [])) : result.items;
       total.value = result.total;
     }
     if (isOrganization.value) await loadEmployees();
     if (isRecruitment.value)
       await Promise.all([loadOrganizations(), loadEmployees()]);
-    if (isContract.value) await loadEmployees().catch(() => undefined);
+    if (isContract.value || props.kind === 'offboarding') await loadEmployees().catch(() => undefined);
   } catch {
     rows.value = [];
     total.value = 0;
@@ -940,7 +974,7 @@ async function loadOrganizations() {
     total = result.total;
     currentPage += 1;
   }
-  organizationRows.value = organizations;
+  organizationRows.value = organizations.map(row => departmentDisplayRow(row, context.value?.depts || []));
 }
 
 watch(
@@ -989,7 +1023,7 @@ async function loadEmployees() {
     total = result.total;
     currentPage += 1;
   }
-  employeeRows.value = employees;
+  employeeRows.value = employees.map(row => departmentDisplayRow(row, context.value?.depts || []));
 }
 
 function search() {
@@ -997,19 +1031,6 @@ function search() {
   void refresh();
 }
 
-function handleSortChange({
-  prop,
-  order,
-}: {
-  prop: string | null;
-  order: 'ascending' | 'descending' | null;
-}) {
-  sortField.value = prop || '';
-  sortOrder.value =
-    order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : '';
-  page.value = 1;
-  void refresh();
-}
 
 async function mutate<T>(operation: () => Promise<T>, success: string) {
   saving.value = true;
@@ -1028,6 +1049,7 @@ async function mutate<T>(operation: () => Promise<T>, success: string) {
 function editRecord(row?: HrRow) {
   editingId.value = row?.id || '';
   editingRow.value = row;
+  offboardingEmployeeId.value = row ? employeeRows.value.find(employee => employee.ownerId === row.ownerId)?.id || '' : '';
   contractEditorAttachments.value = [];
   values.value = Object.fromEntries(
     formFields.value.map(([key]) => [key, row?.[key] ?? '']),
@@ -1041,7 +1063,10 @@ function editRecord(row?: HrRow) {
 
 const editingAttachments = computed(() => editingRow.value?._attachments || []);
 const editorFormFields = computed(() => {
-  if (!isContract.value) return formFields.value;
+  if (!isContract.value) {
+    const allowed = editingRow.value?._access.writable || context.value?.create[config.value.type]?.writable || [];
+    return formFields.value.filter(([key]) => allowed.includes(key));
+  }
   if (!editingId.value) return formFields.value.filter(([key]) => key === 'employeeId');
   if (editingRow.value?.attachmentCategory && editingRow.value.attachmentCategory !== 'contract') {
     return formFields.value.filter(([key]) => ['name', 'employeeId'].includes(key));
@@ -1139,6 +1164,11 @@ async function saveRecord() {
       .filter(([key]) => !writable || writable.has(key))
       .map(([key]) => [key, isContract.value && key === 'remindAt' && !values.value[key] ? null : values.value[key] ?? '']),
   );
+  if (props.kind === 'offboarding') {
+    if (!editingId.value && !offboardingEmployeeId.value) { ElMessage.warning('请选择离职员工'); return; }
+    if (offboardingEmployeeId.value) payload.employeeId = offboardingEmployeeId.value;
+    if (editingRow.value) payload.expectedStatus = editingRow.value.status;
+  }
   const uploadIds: string[] = [];
   let contractAttachments: Array<{
     category: string;
@@ -1301,6 +1331,10 @@ function base64ToBlob(data: string, mimeType: string) {
   return new Blob([bytes], { type: mimeType });
 }
 
+function previewContractAttachment(row: HrRow, attachment: HrAttachment) {
+  if (!row.employeeId) { ElMessage.warning('该合同未关联员工，无法预览附件'); return; }
+  openFilePreview(attachment.name, async () => fileBlob(await oaApi.attachment(row.employeeId, attachment.id)));
+}
 async function downloadContractAttachment(row: HrRow, attachment: HrAttachment) {
   if (!row.employeeId) {
     ElMessage.warning('该合同未关联员工，无法下载附件');
@@ -1413,6 +1447,7 @@ function openOnboarding(row: HrRow) {
   onboardingValues.value = {
     employeeNo: defaultEmployeeNo(),
     position: String(row.position || ''),
+    gradeId: '',
     joinDate: context.value?.today || '',
     status: 'probation',
     phone: String(row.phone || ''),
@@ -1502,7 +1537,7 @@ async function confirmOnboarding() {
         ...payload,
         attachments,
       }),
-    `${row.name || '候选人'}已入职，员工档案已创建`,
+    `${row.name || '候选人'}已入职，员工档案与职级薪资档案已创建`,
   );
   if (!result) return;
   onboardingOpen.value = false;
@@ -1517,6 +1552,8 @@ async function confirmOnboarding() {
 async function exportRows() {
   try {
     const exported = await hrApi.export(effectiveKind.value, {
+      ...(props.kind === 'offboarding' ? { deptId: department.value, includeChildren: includeChildren.value } : {}),
+      columnFilters: JSON.stringify(columnFilters.value), columnSort: columnSort.value,
       q: query.value,
       status: status.value,
     });
@@ -1558,6 +1595,12 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
   }
   return display(row, key);
 }
+
+const columnSort = ref('');
+function onColumnSort(sort: ColumnSort | null) { columnSort.value = sort ? JSON.stringify(sort) : ''; page.value = 1; void refresh(); }
+const listPageSize = useListPageSize();
+const { department, departments: departmentOptions, includeChildren } = useDepartmentFilter(computed(() => context.value?.depts ?? []));
+const { draft: filterDraft, apply: applyFilterDraft, reset: resetFilterDraft } = useFilterDraft({ department, includeChildren, query, status });
 </script>
 
 <template>
@@ -1569,38 +1612,12 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
     @refresh="refresh"
   >
     <template #actions>
-      <ElButton v-if="canExport" @click="exportRows">导出数据</ElButton>
-      <ElButton v-if="canCreate" type="primary" @click="editRecord()">
+      <ElButton :icon="actionIcons.download" v-if="canExport" @click="exportRows">导出数据</ElButton>
+      <ElButton :icon="actionIcons.add" v-if="canCreate" type="primary" @click="editRecord()">
         新增{{ recordTitle }}
       </ElButton>
     </template>
-    <div v-if="!isOrganization" class="toolbar">
-      <div class="filters">
-        <ElInput
-          v-model="query"
-          placeholder="搜索可见字段"
-          clearable
-          style="width: 250px"
-          @keyup.enter="search"
-          @clear="search"
-        />
-        <ElSelect
-          v-model="status"
-          :placeholder="isContract ? '全部合同状态（其他资料保留）' : '全部状态'"
-          clearable
-          style="width: 160px"
-          @change="search"
-        >
-          <ElOption
-            v-for="(label, value) in config.statusOptions"
-            :key="value"
-            :label="label"
-            :value="value"
-          />
-        </ElSelect>
-        <ElButton @click="search">搜索</ElButton>
-      </div>
-    </div>
+
     <div v-if="isOrganization" v-loading="loading" class="organization-layout">
       <section class="organization-tree-panel">
         <header class="organization-tree-header">
@@ -1650,7 +1667,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
                 <span class="organization-count">
                   {{ organizationEmployeeCounts.get(data.id) || 0 }} 人
                 </span>
-                <ElButton
+                <ElButton :icon="actionIcons.edit"
                   v-if="data._access?.writable?.length"
                   link
                   type="primary"
@@ -1687,7 +1704,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
         </header>
 
         <div class="organization-employees">
-          <ElTable
+          <ElTable table-key="HrList-1"
             :data="selectedEmployees"
             border
             class="organization-employee-table"
@@ -1780,7 +1797,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
         </div>
       </section>
     </div>
-    <ElTable
+    <ListTable :column-filters="columnFilters" @column-filter="columnFilters = $event" :page="page" :page-size="listPageSize" :remote-total="total" @update:page="page = $event" @update:page-size="listPageSize = $event" @page-change="refresh" @size-change="refresh" table-key="HrList-2" remote-sort @column-sort="onColumnSort"
       v-else
       :data="rows"
       v-loading="loading"
@@ -1788,14 +1805,37 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
       :row-key="(row: HrRow) => row._rowKey || row.id"
       size="small"
       stripe
-      @sort-change="handleSortChange"
+ @filters-apply="applyFilterDraft(); search()" @filters-reset="query = ''; status = ''; department = ''; includeChildren = true; search(); resetFilterDraft()"
     >
+<template #filter-prefix><DepartmentFilter data-filter-key="deptId" v-if="kind === 'offboarding'" v-model="filterDraft.department" v-model:include-children="filterDraft.includeChildren" :departments="departmentOptions"  />
+<ElInput data-filter-key="__keyword" :prefix-icon="actionIcons.search"
+          v-model="filterDraft.query"
+          placeholder="搜索关键词"
+          clearable
+          style="width: 250px"
+          @keyup.enter="applyFilterDraft(); search()"
+
+        />
+<ElSelect data-filter-key="status"
+          v-model="filterDraft.status"
+          :placeholder="isContract ? '全部合同状态（其他资料保留）' : '全部状态'"
+          clearable
+          style="width: 160px"
+
+        >
+          <ElOption
+            v-for="(label, value) in config.statusOptions"
+            :key="value"
+            :label="label"
+            :value="value"
+          />
+        </ElSelect></template>
       <ElTableColumn
         v-for="key in tableColumns"
         :key="key"
-        :prop="key"
+        :prop="key" :filter-departments="key === 'deptId' ? context?.depts || [] : undefined" :filter-options="key === 'position' ? [...new Set((context?.employeePositions || []).map(p => p.name))] : key === 'gradeId' ? (context?.employeeGrades || []).map(g => ({value:g.id,label:g.code + ' · ' + g.name + ' · ' + g.department})) : undefined" :filter-keys="key === 'contractInfo' ? ['name', 'attachmentName', ...contractInfoFields.map(field => field.key)] : [key]" :filter-kind="['position','gradeId'].includes(key) ? 'select' : fields[key]?.type" :sort-labels="key === 'attachmentCategory' ? onboardingAttachmentCategories : key === 'deptId' ? Object.fromEntries((context?.depts || []).map(d => [d.id,d.name])) : key === 'employeeId' ? Object.fromEntries(employeeRows.map(e => [e.id,e.name])) : fields[key]?.options"
         :label="fields[key]?.label || attachmentColumnLabels[key]"
-        :sortable="key in attachmentColumnLabels ? false : 'custom'"
+        sortable="custom"
         :fixed="isContract && key === 'employeeId' ? 'left' : false"
         :min-width="key === 'contractInfo' ? 310 : key === 'attachmentName' ? 280 : key === 'uploadedAt' || fields[key]?.type === 'datetime' ? 185 : isContract && ['employeeId', 'attachmentCategory', 'contractType', 'status'].includes(key) ? 110 : 145"
         :show-overflow-tooltip="!['attachmentName', 'contractInfo'].includes(key)"
@@ -1832,7 +1872,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
           <ContractAttachmentList
             v-else-if="isContract && key === 'attachmentName'"
             :attachment="row._attachments?.[0]"
-            @download="downloadContractAttachment(row as HrRow, $event)"
+            @download="downloadContractAttachment(row as HrRow, $event)" @preview="previewContractAttachment(row as HrRow, $event)"
           />
           <span v-else-if="isContract && key === 'attachmentCategory'">
             {{ row.attachmentCategory ? attachmentCategoryLabel(row.attachmentCategory) : '—' }}
@@ -1843,7 +1883,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
           <ElTag
             v-else-if="key === 'status' && row._access.fields.status === 'full'"
             size="small"
-            :type="['completed', 'published', 'active', 'hired', 'paid'].includes(row.status) ? 'success' : ['rejected', 'expired', 'inactive'].includes(row.status) ? 'danger' : 'info'"
+            :type="peopleOfficeStatusType(row.status)"
           >
             {{ display(row as HrRow, key) }}
           </ElTag>
@@ -1852,6 +1892,14 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
       </ElTableColumn>
       <ElTableColumn label="操作" fixed="right" :width="isRecruitment ? 190 : 100">
         <template #default="{ row }">
+          <ElButton :icon="actionIcons.edit"
+            v-if="row._access.writable.length && !(isRecruitment && row.stage === 'hired') && !(kind === 'offboarding' && ['completed','cancelled'].includes(row.status))"
+            link
+            type="primary"
+            @click="editRecord(row as HrRow)"
+          >
+            编辑
+          </ElButton>
           <ElButton
             v-if="
               isRecruitment &&
@@ -1864,6 +1912,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
           >
             {{ recruitmentNextActionLabel(row as HrRow) }}
           </ElButton>
+          <span v-if="isRecruitment && row.stage === 'offered' && !canCreateEmployee" class="text-muted-foreground">待人事接手入职</span>
           <ElButton
             v-if="
               isRecruitment &&
@@ -1876,30 +1925,14 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
           >
             淘汰
           </ElButton>
-          <ElButton
-            v-if="row._access.writable.length && !(isRecruitment && row.stage === 'hired')"
-            link
-            type="primary"
-            @click="editRecord(row as HrRow)"
-          >
-            编辑
-          </ElButton>
+
         </template>
       </ElTableColumn>
       <template #empty>
         <ElEmpty description="当前范围内暂无记录" />
       </template>
-    </ElTable>
-    <div class="table-footer">
-      <span>仅显示你有权限访问的数据。</span>
-      <ElPagination
-        v-model:current-page="page"
-        :total="total"
-        :page-size="20"
-        layout="total, prev, pager, next"
-        @current-change="refresh"
-      />
-    </div>
+    </ListTable>
+
     <template #dialogs>
       <ElDialog
         v-model="transitionOpen"
@@ -1973,8 +2006,9 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
             :required="field.required"
             :class="{ 'is-wide': field.wide }"
           >
+            <EmployeeGradeSelect v-if="field.key==='gradeId'" v-model="onboardingValues.gradeId" :grades="context?.employeeGrades||[]" :dept-id="context?.depts.find(d=>d.id===onboardingRow?.deptId||d.name===onboardingRow?.deptId)?.id" :position="onboardingValues.position" :join-date="onboardingValues.joinDate" :disabled="saving" :can-preview="!!context?.create.oa_payroll?.allowed" />
             <ElSelect
-              v-if="field.type === 'select'"
+              v-else-if="field.type === 'select'"
               v-model="onboardingValues[field.key]"
               filterable
             >
@@ -2105,9 +2139,9 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
         :title="editingId ? `编辑${recordTitle}` : `新增${recordTitle}`"
         :width="editorDialogWidth"
         top="6vh"
-        :class="editorDialogClass"
+        :class="editorDialogClass" :show-close="!saving" :close-on-press-escape="!saving"
       >
-        <ElForm label-position="top">
+        <ElForm label-position="top" :class="{ 'people-office-form': !isRecruitment }">
           <ElFormItem
             v-for="[key, field] in editorFormFields"
             :key="key"
@@ -2115,7 +2149,10 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
             :required="field.required"
             :class="{ 'is-wide': field.type === 'textarea' }"
           >
-            <ElSelect v-if="field.type === 'select'" v-model="values[key]">
+            <ElSelect v-if="kind === 'offboarding' && key === 'name'" :model-value="offboardingEmployeeId" :disabled="!!editingId" filterable placeholder="选择离职员工" @update:model-value="selectOffboardingEmployee">
+              <ElOption v-for="employee in employeeRows.filter(e => e.status !== 'left')" :key="employee.id" :value="employee.id" :label="`${employee.name} · ${employee.employeeNo}`" />
+            </ElSelect>
+            <ElSelect v-else-if="field.type === 'select'" v-model="values[key]">
               <ElOption
                 v-for="(label, value) in fieldSelectOptions(key, field)"
                 :key="value"
@@ -2270,6 +2307,7 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
                     <span class="existing-attachment-size">
                       {{ formatFileSize(attachment.size) }}
                     </span>
+                    <FilePreviewButton :name="attachment.name" @preview="editingRow && previewContractAttachment(editingRow, attachment)" />
                     <ElButton
                       link
                       type="primary"
@@ -2360,8 +2398,8 @@ function excelCellValue(row: HrRow, key: string): ExcelCellValue {
           </ElFormItem>
         </ElForm>
         <template #footer>
-          <ElButton @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" :loading="saving" @click="saveRecord">
+          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
+          <ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="saveRecord">
             保存
           </ElButton>
         </template>

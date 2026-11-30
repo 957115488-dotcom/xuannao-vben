@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilePreviewButton from '#/components/file-preview/FilePreviewButton.vue';
 import { Download } from '@vben/icons';
 import { ElTooltip } from 'element-plus';
 import type { HrAttachment } from '#/api/hr';
@@ -7,7 +8,10 @@ defineProps<{
   attachment?: HrAttachment;
   showCategory?: boolean;
 }>();
-defineEmits<{ download: [attachment: HrAttachment] }>();
+defineEmits<{
+  download: [attachment: HrAttachment];
+  preview: [attachment: HrAttachment];
+}>();
 
 const categories: Record<string, string> = {
   idPhoto: '证件照',
@@ -29,24 +33,26 @@ function fileSize(size: number) {
 
 <template>
   <div class="attachment-list">
-    <ElTooltip
-      v-if="attachment"
-      :content="attachment.name"
-      placement="top"
-    >
+    <ElTooltip v-if="attachment" :content="attachment.name" placement="top">
       <button
         class="attachment-card"
         type="button"
         :aria-label="`下载 ${attachment.name}`"
         @click="$emit('download', attachment)"
       >
-        <span class="file-type" :class="{ 'is-pdf': fileType(attachment) === 'PDF' }" aria-hidden="true">
+        <span
+          class="file-type"
+          :class="{ 'is-pdf': fileType(attachment) === 'PDF' }"
+          aria-hidden="true"
+        >
           {{ fileType(attachment) }}
         </span>
         <span class="file-info">
           <span class="file-name">{{ attachment.name }}</span>
           <span class="file-meta">
-            <span v-if="showCategory">{{ categories[attachment.category] || '其他资料' }} · </span>{{ fileSize(attachment.size) }}
+            <span v-if="showCategory"
+              >{{ categories[attachment.category] || '其他资料' }} · </span
+            >{{ fileSize(attachment.size) }}
           </span>
         </span>
         <span class="download-hint" aria-hidden="true">
@@ -54,7 +60,12 @@ function fileSize(size: number) {
         </span>
       </button>
     </ElTooltip>
-    <span v-else class="empty">未上传</span>
+    <FilePreviewButton
+      v-if="attachment"
+      :name="attachment.name"
+      @preview="$emit('preview', attachment)"
+    />
+    <span v-if="!attachment" class="empty">未上传</span>
   </div>
 </template>
 

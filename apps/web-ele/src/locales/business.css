@@ -1,0 +1,16 @@
+/* English labels are longer; keep full menu names readable in expanded sidebars. */
+html:lang(en) .vben-menu.is-vertical:not(.is-collapse) :is(.vben-menu-item, .vben-sub-menu-content) {
+  min-height: var(--menu-item-height);
+  height: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+html:lang(en) .vben-menu.is-vertical:not(.is-collapse) :is(.vben-menu__name, .vben-sub-menu-content__title) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+  text-overflow: clip;
+}
+html:lang(en) .rbac-page .page-heading { flex-wrap: wrap; }
+html:lang(en) .rbac-page .page-actions { flex-wrap: wrap; gap: 8px; }
+html:lang(en) .people-office-dialog .el-form-item__label { height: auto; line-height: 1.5; }

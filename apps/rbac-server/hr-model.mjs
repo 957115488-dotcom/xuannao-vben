@@ -1,5 +1,9 @@
+import { stableId } from './snowflake.mjs';
 export const HR_FIELDS = {
+  oa_performance_standard: { name: '标准名称', position: '适用岗位', goal: '考核目标', indicators: '考核指标', ratingRules: '评级规则', status: '状态', deptId: '部门', ownerId: '维护人' },
   oa_recruitment: {
+    adminHandoverStatus: '行政准备进度',
+    adminHandoverId: '行政交接单号',
     name: '候选人',
     deptId: '部门',
     ownerId: '关联账号',
@@ -13,6 +17,8 @@ export const HR_FIELDS = {
     feedback: '面试反馈',
   },
   oa_onboarding: {
+    adminHandoverStatus: '行政准备进度',
+    adminHandoverId: '行政交接单号',
     name: '员工姓名',
     deptId: '部门',
     ownerId: '关联账号',
@@ -23,6 +29,8 @@ export const HR_FIELDS = {
     materials: '入职材料',
   },
   oa_offboarding: {
+    adminHandoverStatus: '行政交接进度',
+    adminHandoverId: '行政交接单号',
     name: '员工姓名',
     deptId: '部门',
     ownerId: '关联账号',
@@ -33,6 +41,9 @@ export const HR_FIELDS = {
     status: '状态',
   },
   oa_payroll: {
+    allowance: '固定津贴',
+    performanceBase: '绩效基数',
+    housingFund: '公积金',
     name: '员工姓名',
     deptId: '部门',
     ownerId: '关联账号',
@@ -47,6 +58,16 @@ export const HR_FIELDS = {
   },
   oa_performance: {
     name: '员工姓名',
+    employeeId: '考核员工',
+    standardId: '考核标准',
+    standardName: '标准名称',
+    standardVersion: '标准版本',
+    ratingRules: '评级规则',
+    reviewerId: '考核人账号',
+    indicators: '考核指标',
+    reviewComment: '考核评语',
+    confirmationNote: '结果确认意见',
+    confirmedAt: '确认时间',
     deptId: '部门',
     ownerId: '关联账号',
     period: '考核周期',
@@ -57,13 +78,20 @@ export const HR_FIELDS = {
     status: '状态',
   },
   oa_training: {
+    assessmentType: '考核方式',
+    examConfig: '关联考试',
+    materials: '培训资料',
     name: '课程名称',
     deptId: '部门',
     ownerId: '关联账号',
     trainer: '讲师',
     startAt: '开始时间',
     endAt: '结束时间',
-    score: '成绩',
+    score: '历史成绩',
+    location: '培训地点或会议链接',
+    objective: '培训目标',
+    participants: '参训名单与结果',
+    summary: '培训总结',
     status: '状态',
   },
   oa_contract: {
@@ -104,26 +132,30 @@ export const HR_FIELDS = {
     ownerId: '关联账号',
     requestType: '申请类型',
     content: '申请内容',
+    applicant: '申请人',
+    materials: '申请附件',
+    result: '办理结果',
+    resultMaterials: '结果附件',
+    handledAt: '办理时间',
+    handlerId: '处理人账号',
+    history: '办理记录',
     submittedAt: '提交时间',
     handler: '处理人',
     status: '状态',
   },
   oa_notice: {
+    officeDocumentId: '来源制度文件',
+    documentEdition: '制度版本',
+    acknowledgementRequired: '需要签收',
     name: '通知标题',
     deptId: '部门',
     ownerId: '关联账号',
     category: '通知分类',
     content: '通知内容',
+    materials: '通知附件',
+    audienceType: '接收群体',
+    audienceIds: '接收对象',
     publishAt: '发布时间',
-    status: '状态',
-  },
-  oa_report: {
-    name: '报表名称',
-    deptId: '部门',
-    ownerId: '关联账号',
-    metric: '统计指标',
-    value: '统计值',
-    period: '统计周期',
     status: '状态',
   },
 };
@@ -133,7 +165,7 @@ export const JOB_GRADE_CATEGORIES = ['管理岗', '技术岗'];
 export const HR_ACTIONS = Object.fromEntries(
   Object.keys(HR_FIELDS).map((type) => [
     type,
-    type === 'oa_report' ? ['read', 'export'] : ['read', 'create', 'update', 'export'],
+    type === 'oa_payroll' ? ['read', 'create', 'update', 'approve', 'pay', 'publish', 'export'] : type === 'oa_self_service' ? ['read', 'create', 'update', 'process', 'export'] : ['read', 'create', 'update', 'export'],
   ]),
 );
 
@@ -141,7 +173,7 @@ export const HR_TABLES = Object.fromEntries(
   Object.keys(HR_FIELDS).map((type) => [type, 'hr_records']),
 );
 
-const ownerOnly = new Set(['ownerId']);
+const ownerOnly = new Set(['ownerId','adminHandoverStatus','adminHandoverId','officeDocumentId','documentEdition','acknowledgementRequired']);
 export const HR_EDITABLE = Object.fromEntries(
   Object.entries(HR_FIELDS).map(([type, fields]) => [
     type,
@@ -154,6 +186,7 @@ export const HR_EDITABLE = Object.fromEntries(
 );
 
 export const HR_MODULES = {
+  'performance-standards': { type: 'oa_performance_standard', title: '岗位考核标准', description: '维护岗位考核指标、权重与评级规则。', statusOptions: { draft: '草稿', active: '已启用', inactive: '已停用' }, required: ['position','goal','indicators','ratingRules'] },
   recruitment: {
     type: 'oa_recruitment',
     title: '招聘管理',
@@ -186,6 +219,7 @@ export const HR_MODULES = {
       pending: '待办理',
       processing: '办理中',
       completed: '已完成',
+      cancelled: '已撤销',
     },
     required: ['lastDate', 'reason'],
   },
@@ -207,7 +241,9 @@ export const HR_MODULES = {
     statusOptions: {
       pending: '待考核',
       processing: '考核中',
+      reviewing: '待确认',
       completed: '已完成',
+      cancelled: '已作废',
     },
     required: ['period', 'goal'],
   },
@@ -219,6 +255,7 @@ export const HR_MODULES = {
       planned: '已计划',
       ongoing: '进行中',
       completed: '已完成',
+      cancelled: '已取消',
     },
     required: ['trainer', 'startAt', 'endAt'],
   },
@@ -261,6 +298,8 @@ export const HR_MODULES = {
       pending: '待处理',
       processing: '处理中',
       completed: '已完成',
+      rejected: '已驳回',
+      cancelled: '已撤回',
     },
     required: ['requestType', 'content'],
   },
@@ -274,16 +313,6 @@ export const HR_MODULES = {
       archived: '已归档',
     },
     required: ['category', 'content'],
-  },
-  report: {
-    type: 'oa_report',
-    title: '报表分析',
-    description: '查看人事、考勤、薪酬和绩效统计报表。',
-    statusOptions: {
-      draft: '草稿',
-      published: '已发布',
-    },
-    required: ['metric', 'value', 'period'],
   },
 };
 
@@ -474,8 +503,9 @@ const recruitmentSamples = [
 ];
 
 function seedJobGrades(store, state, tenantId, user) {
+  if (!store.demoMode) return;
   const legacy = state.hr_records.find(
-    (row) => row.tenantId === tenantId && row.id === `hr-oa_job_grade-${tenantId}`,
+    (row) => row.tenantId === tenantId && row.id === stableId(store, `hr-oa_job_grade-${tenantId}`),
   );
   if (
     legacy &&
@@ -503,7 +533,7 @@ function seedJobGrades(store, state, tenantId, user) {
       if (existing) store.put('hr_records', { ...existing, ...values });
       else
         store.put('hr_records', {
-          id: `hr-job-grade-${tenantId}-${template.name}-${grade.code}`,
+          id: stableId(store, `hr-job-grade-${tenantId}-${template.name}-${grade.code}`),
           type: 'oa_job_grade',
           tenantId,
           ownerId: user.id,
@@ -514,6 +544,7 @@ function seedJobGrades(store, state, tenantId, user) {
 }
 
 function ensureJobGradeCoverage(store, state, tenantId, user) {
+  if (!store.demoMode) return;
   for (const employee of state.employees) {
     if (employee.tenantId !== tenantId || employee.status === 'left') continue;
     const department = String(employee.deptId || '');
@@ -537,7 +568,7 @@ function ensureJobGradeCoverage(store, state, tenantId, user) {
     for (const code of codes) {
       if (existingCodes.has(code)) continue;
       store.put('hr_records', {
-        id: `hr-job-grade-${tenantId}-${department}-${position}-${code}`,
+        id: stableId(store, `hr-job-grade-${tenantId}-${department}-${position}-${code}`),
         type: 'oa_job_grade',
         tenantId,
         ownerId: user.id,
@@ -569,6 +600,18 @@ function ensureJobGradeCoverage(store, state, tenantId, user) {
 
 export function migrateHr(store) {
   store.db.exec('CREATE TABLE IF NOT EXISTS module_migrations (id TEXT PRIMARY KEY)');
+  if (!store.db.prepare('SELECT id FROM module_migrations WHERE id=?').get('notice-audience-v1')) {
+    store.transaction(() => {
+      for (const role of store.load().roles) {
+        const policy = role.policies?.oa_notice;
+        if (!policy) continue;
+        const fields = { ...policy.fields };
+        for (const key of ['audienceType', 'audienceIds']) fields[key] ??= { ...fields.content };
+        store.put('roles', { ...role, policies: { ...role.policies, oa_notice: { ...policy, fields } } });
+      }
+      store.db.prepare('INSERT INTO module_migrations(id) VALUES (?)').run('notice-audience-v1');
+    });
+  }
   if (store.db.prepare('SELECT id FROM module_migrations WHERE id=?').get('hr-v1')) {
     if (!store.db.prepare('SELECT id FROM module_migrations WHERE id=?').get('hr-v2')) {
       store.transaction(() => {
@@ -587,11 +630,11 @@ export function migrateHr(store) {
         for (const role of state.roles) {
           if (role.policies?.oa_job_grade) continue;
           const policies = { ...role.policies };
-          if (role.system || role.id.endsWith(':oa-hr')) {
+          if (role.system || (role.code || role.id).endsWith(':oa-hr')) {
             policies.oa_job_grade = gradePolicy('all', HR_ACTIONS.oa_job_grade, true);
-          } else if (role.id === 'manager') {
+          } else if ((role.code || role.id) === 'manager') {
             policies.oa_job_grade = gradePolicy('dept_tree', ['read', 'create', 'update', 'export'], true);
-          } else if (role.id === 'staff') {
+          } else if ((role.code || role.id) === 'staff') {
             policies.oa_job_grade = gradePolicy('self', ['read'], false);
           } else {
             policies.oa_job_grade = gradePolicy('none', [], false);
@@ -599,13 +642,13 @@ export function migrateHr(store) {
           store.put('roles', { ...role, policies });
         }
         for (const tenantId of new Set(state.users.map((user) => user.tenantId))) {
-          if (state.hr_records.some((row) => row.tenantId === tenantId && row.type === 'oa_job_grade')) continue;
+          if (!store.demoMode || state.hr_records.some((row) => row.tenantId === tenantId && row.type === 'oa_job_grade')) continue;
           const user =
             state.users.find((item) => item.tenantId === tenantId && item.username === 'admin') ||
             state.users.find((item) => item.tenantId === tenantId);
           if (!user) continue;
           store.put('hr_records', {
-            id: `hr-oa_job_grade-${tenantId}`,
+            id: stableId(store, `hr-oa_job_grade-${tenantId}`),
             type: 'oa_job_grade',
             tenantId,
             ownerId: user.id,
@@ -640,9 +683,9 @@ export function migrateHr(store) {
         }
         for (const tenantId of new Set(state.users.map((user) => user.tenantId))) {
           const sample = state.hr_records.find(
-            (row) => row.tenantId === tenantId && row.id === `hr-oa_job_grade-${tenantId}`,
+            (row) => row.tenantId === tenantId && row.id === stableId(store, `hr-oa_job_grade-${tenantId}`),
           );
-          if (sample)
+          if (store.demoMode && sample)
             store.put('hr_records', {
               ...sample,
               name: '销售总监',
@@ -671,7 +714,7 @@ export function migrateHr(store) {
         const state = store.load();
         for (const tenantId of new Set(state.users.map((user) => user.tenantId))) {
           const legacy = state.hr_records.find(
-            (row) => row.tenantId === tenantId && row.id === `hr-oa_job_grade-${tenantId}`,
+            (row) => row.tenantId === tenantId && row.id === stableId(store, `hr-oa_job_grade-${tenantId}`),
           );
           if (
             legacy &&
@@ -744,9 +787,9 @@ export function migrateHr(store) {
             state.users.find((user) => user.tenantId === tenantId) ||
             state.users.find((user) => user.tenantId === tenantId && user.enabled);
           if (!owner) continue;
-          recruitmentSamples.forEach((sample, index) => {
+          (store.demoMode ? recruitmentSamples : []).forEach((sample, index) => {
             store.put('hr_records', {
-              id: `hr-oa_recruitment-sample-${tenantId}-${String(index + 1).padStart(2, '0')}`,
+              id: stableId(store, `hr-oa_recruitment-sample-${tenantId}-${String(index + 1).padStart(2, '0')}`),
               type: 'oa_recruitment',
               tenantId,
               ownerId: owner.id,
@@ -802,15 +845,15 @@ export function migrateHr(store) {
       const policies = { ...role.policies };
       for (const type of Object.keys(HR_FIELDS)) {
         if (policies[type]) continue;
-        if (role.system || role.id.endsWith(':oa-hr')) {
+        if (role.system || (role.code || role.id).endsWith(':oa-hr')) {
           policies[type] = fieldPolicy(type, 'all', HR_ACTIONS[type]);
-        } else if (role.id === 'manager') {
+        } else if ((role.code || role.id) === 'manager') {
           policies[type] = fieldPolicy(
             type,
             'dept_tree',
-            type === 'oa_report' ? ['read', 'export'] : ['read', 'create', 'update', 'export'],
+            ['read', 'create', 'update', 'export'],
           );
-        } else if (role.id === 'staff') {
+        } else if ((role.code || role.id) === 'staff') {
           policies[type] = fieldPolicy(
             type,
             'self',
@@ -856,11 +899,10 @@ export function migrateHr(store) {
         oa_organization: { parentId: 'company', manager: '张三', headcount: '20', description: '负责产品研发', status: 'active' },
         oa_self_service: { requestType: '在职证明', content: '请开具在职证明', submittedAt: '2026-11-25T09:00:00+08:00', handler: '', status: 'pending' },
         oa_notice: { category: '制度通知', content: '2026 年假规则更新', publishAt: '2026-11-25T09:00:00+08:00', status: 'draft' },
-        oa_report: { metric: '在职人数', value: '4', period: '2026-11', status: 'published' },
       };
-      for (const [type, values] of Object.entries(sample)) {
+      for (const [type, values] of Object.entries(store.demoMode ? sample : {})) {
         store.put('hr_records', {
-          id: `hr-${type}-${tenantId}`,
+          id: stableId(store, `hr-${type}-${tenantId}`),
           type,
           ...base,
           ...values,
@@ -868,9 +910,9 @@ export function migrateHr(store) {
       }
       seedJobGrades(store, state, tenantId, user);
       ensureJobGradeCoverage(store, state, tenantId, user);
-      recruitmentSamples.forEach((sample, index) => {
+      (store.demoMode ? recruitmentSamples : []).forEach((sample, index) => {
         store.put('hr_records', {
-          id: `hr-oa_recruitment-sample-${tenantId}-${String(index + 1).padStart(2, '0')}`,
+          id: stableId(store, `hr-oa_recruitment-sample-${tenantId}-${String(index + 1).padStart(2, '0')}`),
           type: 'oa_recruitment',
           tenantId,
           ownerId: user.id,

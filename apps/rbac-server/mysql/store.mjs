@@ -1,8 +1,12 @@
 import { MysqlDatabase } from './database.mjs';
+import { relationalStore } from '../relational/store.mjs';
 
 const tables = ['users', 'roles', 'depts', 'resources', 'grants', 'employees', 'attendance', 'leaves', 'hr_records', 'attachments'];
 export function openMysqlStore(config) {
   const db = new MysqlDatabase(config);
+  if (config.layout === 'relational') {
+    try { return relationalStore(db); } catch (error) { db.close(); throw error; }
+  }
   const checkedTable = (table) => {
     if (!tables.includes(table)) throw new Error('Invalid table');
     return table;

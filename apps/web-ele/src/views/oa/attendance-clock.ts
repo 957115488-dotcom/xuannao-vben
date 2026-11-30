@@ -1,4 +1,5 @@
 import { ElMessageBox } from 'element-plus';
+import { bt } from '#/locales/business';
 
 function workDuration(todayWorkedMs: number) {
   const minutes = Math.max(
@@ -8,8 +9,8 @@ function workDuration(todayWorkedMs: number) {
   const hours = Math.trunc(minutes / 60);
   const restMinutes = minutes % 60;
   return restMinutes
-    ? `${hours} 小时 ${restMinutes} 分钟`
-    : `${hours} 小时`;
+    ? bt('{hours} 小时 {minutes} 分钟', {hours, minutes: restMinutes})
+    : bt('{hours} 小时', {hours});
 }
 
 export async function showOffWorkDialog(
@@ -17,10 +18,10 @@ export async function showOffWorkDialog(
 ) {
   try {
     await ElMessageBox.alert(
-      `下班愉快，今天又努力工作了 ${workDuration(todayWorkedMs)}哦。`,
-      '签退成功',
+      bt('下班愉快，今天又努力工作了 {duration}哦。', {duration: workDuration(todayWorkedMs)}),
+      bt('签退成功'),
       {
-        confirmButtonText: '好的',
+        confirmButtonText: bt('好的'),
         type: 'success',
       },
     );

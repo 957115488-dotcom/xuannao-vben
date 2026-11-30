@@ -6,7 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 export const MAX_MATERIAL_SIZE = 50 * 1024 * 1024;
-const directory = fileURLToPath(new URL('./data/material-files/', import.meta.url));
+export const TRAINING_MATERIAL_TYPES = {
+  pdf: 'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt:'text/plain',
+};
+import { MATERIAL_DIRECTORY as directory } from './material-directory.mjs';
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const types = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 function paths(id) {
@@ -26,8 +32,13 @@ export async function receiveMaterial(req, actor, options = {}) {
   const mimeType = String(req.headers['content-type'] || '').split(';')[0];
   if (!name || name.length > 200 || /[\\/\0]/.test(name)) fail(400, '资料名称无效');
   const businessTypes = new Set(['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain', 'text/csv']);
-  if (!types.has(mimeType) && !(options.business && businessTypes.has(mimeType))) fail(400, '入职资料仅支持 PDF、JPG、PNG 或 WEBP');
-  if (Number(req.headers['content-length']) > MAX_MATERIAL_SIZE) fail(413, '单个入职资料不能超过 50MB');
+  if (options.training) {
+    const expected = TRAINING_MATERIAL_TYPES[name.split('.').pop().toLowerCase()];
+    if (!expected || expected !== mimeType) fail(400, '培训资料支持 PDF、PPTX、DOCX、XLSX、TXT 和 JPG/PNG/WEBP 图片');
+    businessTypes.add(TRAINING_MATERIAL_TYPES.pptx);
+  }
+  if (!types.has(mimeType) && !((options.business || options.training) && businessTypes.has(mimeType))) fail(400, '资料格式不支持');
+  if (Number(req.headers['content-length']) > MAX_MATERIAL_SIZE) fail(413, '单个文件不能超过 50MB');
   mkdirSync(directory, { recursive: true });
   const id = randomUUID(), target = paths(id);
   let size = 0, header = Buffer.alloc(0), tooLarge = false;
@@ -39,9 +50,9 @@ export async function receiveMaterial(req, actor, options = {}) {
   } });
   try {
     await pipeline(req, limit, createWriteStream(target.file, { flags: 'wx' }));
-    if (tooLarge) fail(413, '单个入职资料不能超过 50MB');
-    const businessSignature = options.business && businessTypes.has(mimeType) && (mimeType.startsWith('text/') ? !header.includes(0) : header[0] === 80 && header[1] === 75 && header[2] === 3 && header[3] === 4);
-    if (!size || (!validMaterialSignature(header, mimeType) && !businessSignature)) fail(400, '入职资料内容与格式不匹配');
+    if (tooLarge) fail(413, '单个文件不能超过 50MB');
+    const businessSignature = (options.business || options.training) && businessTypes.has(mimeType) && (mimeType.startsWith('text/') ? !header.includes(0) : header[0] === 80 && header[1] === 75 && header[2] === 3 && header[3] === 4);
+    if (!size || (!validMaterialSignature(header, mimeType) && !businessSignature)) fail(400, '资料内容与格式不匹配');
     writeFileSync(target.meta, JSON.stringify({ id, tenantId: actor.tenantId, uploaderId: actor.id, name, mimeType, size }), { flag: 'wx' });
     return { uploadId: id };
   } catch (error) {
@@ -69,7 +80,12 @@ export function removeMaterialFile(id) {
 export function pruneMaterialFiles(attachments, maxAgeMs = 24 * 60 * 60 * 1000) {
   let entries;
   try { entries = readdirSync(directory, { withFileTypes: true }); } catch { return; }
-  const referenced = new Set(attachments.map((attachment) => attachment.fileId).filter(Boolean));
+  const referenced = new Set();
+  const collect = value => {
+    if (Array.isArray(value)) value.forEach(collect);
+    else if (value && typeof value === 'object') { if (value.fileId) referenced.add(value.fileId); Object.values(value).forEach(collect); }
+  };
+  collect(attachments);
   for (const entry of entries) {
     const match = /^([a-f0-9-]{36})\.json$/.exec(entry.name);
     if (!entry.isFile() || !match || referenced.has(match[1])) continue;

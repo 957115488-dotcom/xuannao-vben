@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import ElDialog from '#/components/people-office/PeopleOfficeDialog';
+import { useFilterDraft } from '#/components/people-office/useFilterDraft';
+import { actionIcons } from '#/components/people-office/icons';
+
+import ListTable from '#/components/dense-table/ListTable';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import {
   ElButton,
-  ElDialog,
   ElForm,
   ElFormItem,
   ElInput,
   ElMessage,
   ElOption,
   ElSelect,
-  ElTable,
-  ElTableColumn,
-} from 'element-plus';
+  } from 'element-plus';
 import RbacPage from './RbacPage.vue';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import type { Dept } from '#/api/rbac';
 import { clone, useRbacContext } from './useRbacContext';
 const {
@@ -26,9 +29,9 @@ const {
   deptName,
 } = useRbacContext(true);
 const deptOpen = ref(false);
-const dept = ref<Dept>({ id: '', name: '', parentId: 'company' });
+const dept = ref<Dept>({ id: '', name: '', parentId: '' });
 function editDept(value?: Dept) {
-  dept.value = value ? clone(value) : { id: '', name: '', parentId: 'company' };
+  dept.value = value ? clone(value) : { id: '', name: '', parentId: context.value?.depts.find(d => !d.parentId)?.id || '' };
   deptOpen.value = true;
 }
 async function save() {
@@ -39,6 +42,10 @@ async function save() {
   if (await saveRecord('depts', dept.value)) deptOpen.value = false;
 }
 onMounted(refresh);
+const listQuery = ref('');
+const listRows = computed(() => (context.value?.depts || []).filter(row => [row.name, deptName(row.parentId)].some(value => value.toLowerCase().includes(listQuery.value.trim().toLowerCase()))));
+const { draft: filterDraft, apply: applyFilters, reset: resetDraft } = useFilterDraft({ listQuery });
+function resetFilters() { listQuery.value = ''; resetDraft(); }
 </script>
 
 <template>
@@ -50,23 +57,26 @@ onMounted(refresh);
     @refresh="refresh"
   >
     <template #actions
-      ><ElButton v-if="context" type="primary" @click="editDept()"
+      ><ElButton :icon="actionIcons.add" v-if="context" type="primary" @click="editDept()"
         >新增部门</ElButton
       ></template
     >
     <template v-if="context">
-      <ElTable :data="context.depts"
-        ><ElTableColumn prop="name" label="部门" /><ElTableColumn
+
+      <ListTable v-loading="loading" table-key="depts-1" :data="listRows"
+         @filters-apply="applyFilters" @filters-reset="resetFilters">
+<template #filter-prefix><ElInput data-filter-key="listQuery" v-model="filterDraft.listQuery" :prefix-icon="actionIcons.search" clearable placeholder="搜索部门名称" aria-label="搜索部门名称" @keyup.enter="applyFilters" /></template>
+<ElTableColumn prop="name" :filter-keys="['id']" :filter-departments="context.depts" label="部门" /><ElTableColumn :sort-keys="['parentId']" :filter-departments="context.depts"
           label="上级部门"
           ><template #default="{ row }">{{
             row.parentId ? deptName(row.parentId) : '根部门'
           }}</template></ElTableColumn
-        ><ElTableColumn label="操作" width="160"
+        ><ElTableColumn label="操作" width="180"
           ><template #default="{ row }"
-            ><template v-if="row.id !== 'company'"
-              ><ElButton link type="primary" @click="editDept(row as Dept)"
+            ><template v-if="row.parentId"
+              ><ElButton :icon="actionIcons.edit" link type="primary" @click="editDept(row as Dept)"
                 >编辑</ElButton
-              ><ElButton
+              ><ElButton :icon="actionIcons.remove"
                 link
                 type="danger"
                 @click="remove('depts', row.id, row.name)"
@@ -74,7 +84,7 @@ onMounted(refresh);
               ></template
             ></template
           ></ElTableColumn
-        ></ElTable
+        ></ListTable
       >
     </template>
     <template #dialogs>
@@ -91,7 +101,7 @@ onMounted(refresh);
                 :value="d.id" /></ElSelect></ElFormItem></ElForm
         ><template #footer
           ><ElButton @click="deptOpen = false">取消</ElButton
-          ><ElButton type="primary" :loading="saving" @click="save"
+          ><ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="save"
             >保存</ElButton
           ></template
         ></ElDialog

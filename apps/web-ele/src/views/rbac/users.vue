@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import ElDialog from '#/components/people-office/PeopleOfficeDialog';
+import { useFilterDraft } from '#/components/people-office/useFilterDraft';
+import { actionIcons } from '#/components/people-office/icons';
+
+import DepartmentSelect from '../business/DepartmentSelect.vue';
+import ListTable from '#/components/dense-table/ListTable';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import {
   ElButton,
-  ElDialog,
   ElForm,
   ElFormItem,
   ElInput,
@@ -9,12 +15,10 @@ import {
   ElOption,
   ElSelect,
   ElSwitch,
-  ElTable,
-  ElTableColumn,
   ElTag,
 } from 'element-plus';
 import RbacPage from './RbacPage.vue';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import type { User } from '#/api/rbac';
 import { clone, useRbacContext } from './useRbacContext';
 const {
@@ -59,6 +63,10 @@ async function save() {
   if (await saveRecord('users', user.value)) userOpen.value = false;
 }
 onMounted(refresh);
+const listQuery = ref('');
+const listRows = computed(() => (context.value?.users || []).filter(r => [r.username,r.realName,deptName(r.deptId),...r.roleIds.map(roleName)].some(v => String(v || '').toLowerCase().includes(listQuery.value.trim().toLowerCase()))));
+const { draft: filterDraft, apply: applyFilters, reset: resetDraft } = useFilterDraft({ listQuery });
+function resetFilters() { listQuery.value = ''; resetDraft(); }
 </script>
 
 <template>
@@ -70,36 +78,39 @@ onMounted(refresh);
     @refresh="refresh"
   >
     <template #actions
-      ><ElButton v-if="context" type="primary" @click="editUser()"
+      ><ElButton :icon="actionIcons.add" v-if="context" type="primary" @click="editUser()"
         >新增用户</ElButton
       ></template
     >
     <template v-if="context">
-      <ElTable :data="context.users"
-        ><ElTableColumn prop="username" label="账号" /><ElTableColumn
+
+      <ListTable v-loading="loading" table-key="users-1" :data="listRows" row-key="id"
+         @filters-apply="applyFilters" @filters-reset="resetFilters">
+<template #filter-prefix><ElInput data-filter-key="listQuery" v-model="filterDraft.listQuery" :prefix-icon="actionIcons.search" clearable placeholder="搜索列表内容" aria-label="搜索列表内容" @keyup.enter="applyFilters" /></template>
+<ElTableColumn prop="username" label="账号" /><ElTableColumn
           prop="realName"
           label="姓名"
-        /><ElTableColumn label="部门"
+        /><ElTableColumn :sort-keys="['deptId']" :filter-departments="context.depts" :sort-value="row => deptName(row.deptId)" label="部门"
           ><template #default="{ row }">{{
             deptName(row.deptId)
           }}</template></ElTableColumn
-        ><ElTableColumn label="角色" min-width="190"
+        ><ElTableColumn :sort-keys="['roleIds']" :filter-options="context.roles.map(r => ({value:r.id,label:r.name}))" :sort-value="row => row.roleIds.map((id: string) => roleName(id)).join(' ')" label="角色" min-width="190"
           ><template #default="{ row }"
-            ><ElTag v-for="rid in row.roleIds" :key="rid" class="mr-2">{{
+            ><ElTag v-for="rid in row.roleIds" :key="rid" class="mr-2" disable-transitions>{{
               roleName(rid)
             }}</ElTag></template
           ></ElTableColumn
-        ><ElTableColumn label="状态" width="80"
-          ><template #default="{ row }">{{
+        ><ElTableColumn :sort-keys="['enabled']" :sort-labels="{true:'启用',false:'停用'}" label="状态" width="80"
+          ><template #default="{ row }"><ElTag :type="row.enabled ? 'success' : 'info'">{{
             row.enabled ? '启用' : '停用'
-          }}</template></ElTableColumn
-        ><ElTableColumn label="操作" width="150"
+          }}</ElTag></template></ElTableColumn
+        ><ElTableColumn label="操作" width="180"
           ><template #default="{ row }"
-            ><span v-if="row.id === 'u-vben'" class="muted">内置管理员</span
+            ><span v-if="row.username === 'vben'" class="muted">内置管理员</span
             ><template v-else
-              ><ElButton link type="primary" @click="editUser(row as User)"
+              ><ElButton :icon="actionIcons.edit" link type="primary" @click="editUser(row as User)"
                 >编辑</ElButton
-              ><ElButton
+              ><ElButton :icon="actionIcons.remove"
                 link
                 type="danger"
                 @click="remove('users', row.id, row.realName)"
@@ -107,7 +118,7 @@ onMounted(refresh);
               ></template
             ></template
           ></ElTableColumn
-        ></ElTable
+        ></ListTable
       >
     </template>
     <template #dialogs>
@@ -128,12 +139,7 @@ onMounted(refresh);
               show-password
               autocomplete="new-password" /></ElFormItem
           ><ElFormItem label="部门"
-            ><ElSelect v-model="user.deptId"
-              ><ElOption
-                v-for="d in context?.depts"
-                :key="d.id"
-                :label="d.name"
-                :value="d.id" /></ElSelect></ElFormItem
+            ><DepartmentSelect v-model="user.deptId" :departments="context?.depts || []" /></ElFormItem
           ><ElFormItem label="角色"
             ><ElSelect v-model="user.roleIds" multiple
               ><ElOption
@@ -145,7 +151,7 @@ onMounted(refresh);
             ><ElSwitch v-model="user.enabled" /></ElFormItem></ElForm
         ><template #footer
           ><ElButton @click="userOpen = false">取消</ElButton
-          ><ElButton type="primary" :loading="saving" @click="save"
+          ><ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="save"
             >保存</ElButton
           ></template
         ></ElDialog

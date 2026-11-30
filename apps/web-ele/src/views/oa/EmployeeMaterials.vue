@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { actionIcons } from '#/components/people-office/icons';
+import FilePreviewButton from '#/components/file-preview/FilePreviewButton.vue';
+import { fileBlob } from '#/components/file-preview/open';
+
 import { ref, watch } from 'vue';
 import { ElButton, ElDatePicker, ElFormItem, ElInput, ElMessage, ElOption, ElSelect, ElUpload } from 'element-plus';
 import { fallbackContractTypeOptions } from '#/api/hr';
@@ -69,6 +73,11 @@ function ensureContractType(item: Material) {
   if (item.category === 'contract' && !item.contract.contractType)
     item.contract.contractType = defaultContractType();
 }
+async function previewMaterial(item: Material) {
+  if (item.file) return item.file;
+  if (!item.id || !item.employeeId) throw new Error('文件不存在');
+  return fileBlob(await oaApi.attachment(item.employeeId, item.id));
+}
 async function download(item: Material) {
   try {
     let blob: Blob;
@@ -109,20 +118,23 @@ defineExpose({ payload });
 
 <template>
   <div class="employee-materials">
+    <header class="materials-heading"><span>附件 <small>{{ materials.length ? `共 ${materials.length} 份` : '选填' }}</small></span>
     <ElUpload :auto-upload="false" :show-file-list="false" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple :disabled="disabled" :on-change="(file) => chooseFile(file)">
-      <ElButton :disabled="disabled">选择资料文件</ElButton>
-    </ElUpload>
+      <ElButton size="small" :icon="actionIcons.add" :disabled="disabled">添加附件</ElButton>
+    </ElUpload></header>
+    <p class="materials-tip"><component :is="actionIcons.info" :size="14" aria-hidden="true" /> PDF / JPG / PNG / WEBP · 单个文件 ≤ 50MB</p>
     <div v-for="(item, index) in materials" :key="item.id || index" class="material-card">
       <div class="material-header">
         <ElSelect v-model="item.category" :disabled="disabled || item.originalCategory === 'contract'" aria-label="资料类型" @change="ensureContractType(item)">
           <ElOption v-for="(label, value) in categories" :key="value" :label="label" :value="value" />
         </ElSelect>
-        <ElButton link type="primary" class="material-name" @click="download(item)">{{ item.name }}</ElButton>
-        <span>{{ (item.size / 1024).toFixed(1) }} KB</span>
+        <span class="material-name" :title="item.name">{{ item.name }}</span>
+        <small>{{ (item.size / 1024).toFixed(1) }} KB</small>
+        <div class="material-actions"><FilePreviewButton :name="item.name" :load="() => previewMaterial(item)" /><ElButton link type="primary" @click="download(item)">下载</ElButton>
         <ElUpload :auto-upload="false" :show-file-list="false" accept=".pdf,.jpg,.jpeg,.png,.webp" :disabled="disabled || item.contractReadonly" :on-change="(file) => chooseFile(file, index)">
           <ElButton link :disabled="disabled || item.contractReadonly">替换</ElButton>
         </ElUpload>
-        <ElButton v-if="!item.id" link type="danger" :disabled="disabled" @click="materials.splice(index, 1)">移除</ElButton>
+        <ElButton v-if="!item.id" link type="danger" :disabled="disabled" @click="materials.splice(index, 1)">移除</ElButton></div>
       </div>
       <div v-if="item.category === 'contract' && Object.keys(item.contract).length" class="material-contract">
         <ElFormItem label="合同编号" required><ElInput v-model="item.contract.contractNo" :disabled="disabled || item.contractReadonly" :maxlength="64" /></ElFormItem>
@@ -132,17 +144,22 @@ defineExpose({ payload });
         </ElFormItem>
       </div>
     </div>
-    <p class="materials-tip">支持 PDF、JPG、PNG、WEBP；单个文件不超过 50MB，不限制总大小和文件数量。每个合同文件单独填写信息，提交后分别生成合同档案。</p>
+
   </div>
 </template>
 
 <style scoped>
 .employee-materials { width: 100%; }
-.materials-tip { padding-top: 12px; margin: 16px 0 0; color: var(--el-text-color-regular); border-top: 1px solid var(--el-border-color-lighter); font-size: 14px; line-height: 1.8; }
-.material-card { padding: 12px; margin-top: 10px; border: 1px solid var(--el-border-color); border-radius: 6px; }
+.materials-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.materials-heading small { margin-left:8px; }
+.materials-heading small, .material-header > small, .materials-tip { color:var(--el-text-color-secondary); font-size:12px; font-weight:400; }
+.materials-tip { margin:4px 0 8px; line-height:20px; }
+.material-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.material-actions :deep(.el-button) { margin:0; }
+.material-card { padding: 8px; border-bottom: 1px solid var(--el-border-color-lighter); }
 .material-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .material-header > .el-select { width: 110px; }
-.material-name { max-width: 280px; white-space: normal; overflow-wrap: anywhere; }
+.material-name { flex:1; min-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
 .material-contract { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: 12px; }
 @media (max-width: 720px) { .material-contract { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -68,6 +68,7 @@ export {
   Palette,
   PanelLeft,
   PanelRight,
+  Pencil,
   Pin,
   PinOff,
   Plus,

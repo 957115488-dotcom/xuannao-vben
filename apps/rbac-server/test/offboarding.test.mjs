@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openStore } from '../store.mjs';
+import { migrateOa } from '../oa-model.mjs';
+import { handleOa } from '../oa.mjs';
+
+test('offboarding selects an employee, cancels safely and disables the correct account only after handover', () => {
+  const store = openStore(':memory:'); migrateOa(store);
+  const initial = store.load(), root = initial.users.find(u => u.username === 'vben'), staff = initial.users.find(u => u.username === 'jack');
+  const employee = initial.employees.find(e => e.ownerId === staff.id);
+  for (const row of initial.hr_records.filter(r => r.type === 'oa_offboarding')) store.remove('hr_records', row.id);
+  const invoke = (actor, id, body) => {
+    let data;
+    const path = '/api/oa/hr/offboarding' + (id ? '/'+id : '');
+    handleOa({path, method:id?'PUT':'POST',body,url:new URL('http://local'+path),state:store.load(),actor,store,send:value=>data=value});
+    return data;
+  };
+  const payload = {employeeId:employee.id,name:'伪造姓名',lastDate:'2026-01-01',reason:'个人发展',status:'pending'};
+  assert.throws(()=>invoke(staff,'',payload), e=>e.status===403);
+  assert.throws(()=>invoke(root,'',{...payload,employeeId:'missing'}), e=>e.status===400);
+  const cancelled = invoke(root,'',payload);
+  assert.equal(store.load().hr_records.find(r=>r.id===cancelled.id).ownerId,staff.id);
+  assert.equal(store.load().hr_records.find(r=>r.id===cancelled.id).name,staff.realName);
+  assert.throws(()=>invoke(root,'',payload), e=>e.status===409);
+  invoke(root,cancelled.id,{status:'cancelled',expectedStatus:'pending'});
+  assert.equal(store.load().users.find(u=>u.id===staff.id).enabled,true);
+  assert.throws(()=>invoke(root,cancelled.id,{status:'pending',expectedStatus:'cancelled'}),e=>e.status===409);
+  const created = invoke(root,'',payload);
+  invoke(root,created.id,{status:'processing',expectedStatus:'pending'});
+  assert.throws(()=>invoke(root,created.id,{status:'completed',expectedStatus:'pending'}),e=>e.status===409);
+  assert.throws(()=>invoke(root,created.id,{status:'completed',expectedStatus:'processing'}),e=>e.status===409);
+  store.put('hr_records',{id:'handover-proof',type:'biz_handovers',tenantId:root.tenantId,ownerId:root.id,deptId:root.deptId,name:'交接证明',sourceKey:`leave:${created.id}`,status:'completed'});
+  store.db.prepare('INSERT INTO sessions VALUES (?,?,?,?,?)').run('test-token','test-refresh',staff.id,Date.now()+60000,Date.now()+60000);
+  invoke(root,created.id,{status:'completed',expectedStatus:'processing'});
+  assert.equal(store.load().employees.find(e=>e.id===employee.id).status,'left');
+  assert.equal(store.load().users.find(u=>u.id===staff.id).enabled,false);
+  assert.equal(store.load().users.find(u=>u.id===root.id).enabled,true);
+  assert.equal(store.db.prepare('SELECT * FROM sessions WHERE userId=?').all(staff.id).length,0);
+  assert.throws(()=>invoke(root,created.id,{reason:'覆盖历史',expectedStatus:'completed'}),e=>e.status===409);
+  store.close();
+});

@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createApp} from '../server.mjs';
+import {businessHub,captureProductArchive} from '../business-hub.mjs';
+import {BUSINESS_FIELDS} from '../business-model.mjs';
+import {nextId} from '../snowflake.mjs';
+
+test('product dossier follows exact execution links, separates groups and preserves authorized archive versions',t=>{
+ const {store}=createApp({dbPath:':memory:'});t.after(()=>store.close());
+ const root=store.load().users.find(u=>u.username==='vben');
+ const make=(key,extra={})=>{const row={id:nextId(),type:`biz_${key}`,tenantId:root.tenantId,deptId:root.deptId,ownerId:root.id,assigneeId:root.id,name:key,status:'draft',version:1,files:[],history:[],...extra};store.put('hr_records',row);return row;};
+ const product=make('productportfolio',{status:'review'}),other=make('productportfolio');
+ const req=make('requirements',{productId:product.id,projectId:'shared-project'}),otherReq=make('requirements',{productId:other.id,projectId:'shared-project'});
+ const roadmap=make('productroadmaps',{productId:product.id,scope:'登录\n巡检',criteria:'巡检可完成',startDate:'2030-01-01',dueDate:'2030-02-01'});
+ const prd=make('productdocs',{productId:product.id,requirementId:req.id,revision:'1.0',scope:'交付时范围',background:'原始背景'});
+ const review=make('productreviews',{productId:product.id,conclusion:'评审通过',actionItems:'补充说明'});
+ const task=make('tasks',{requirementId:req.id,projectId:'shared-project',status:'completed',progress:100});
+ const unrelated=make('tasks',{requirementId:otherReq.id,projectId:'shared-project'});
+ const testcase=make('testcases',{requirementId:req.id}),run=make('testruns',{testcaseId:testcase.id,result:'通过'});
+ const defect=make('defects',{taskId:task.id,severity:'严重'});
+ const release=make('releases',{requirementIds:[req.id,otherReq.id],code:'V1.0'});
+ const acceptance=make('acceptances',{projectId:'shared-project',criteria:'项目验收通过'});
+ const foreign=make('productdocs',{tenantId:'another-tenant',productId:product.id,scope:'其他租户秘密'});
+ const hub=actor=>businessHub(store.load(),actor,'productportfolio',product.id,store);
+ let result=hub(root);
+ assert.deepEqual(result.sections.map(s=>s.label),['产品路线图','调研与竞品','反馈与需求','文档与原型','评审与交接','研发与测试','验收与交付','效果与复盘']);
+ const dev=result.sections.find(s=>s.key==='development');
+ assert.deepEqual(new Set(dev.records.map(r=>r.id)),new Set([task.id,testcase.id,run.id,defect.id,release.id]));
+ assert(!dev.records.some(r=>r.id===unrelated.id));
+ assert.equal(result.sections.find(s=>s.key==='delivery').records[0].scopeLabel,'关联项目验收');
+ assert.equal(result.sections.find(s=>s.key==='reviews').records[0].facts.find(f=>f.key==='conclusion').value,'评审通过');
+ assert(!result.sections.some(s=>s.records.some(r=>r.id===foreign.id)));
+ // Snapshot capture is transactional with archive and survives edits to live material.
+ const archived={...product,status:'archived',updatedAt:'2030-02-02T09:00:00.000Z'};
+ store.transaction(()=>{captureProductArchive(store.load(),root,archived,store);store.put('hr_records',archived);});
+ store.put('hr_records',{...prd,version:2,scope:'归档后新范围',background:'新的背景'});
+ const later=make('productdocs',{productId:product.id,scope:'归档后新增资料'});
+ result=hub(root);assert.equal(result.archive.available,true);
+ const frozen=result.sections.find(s=>s.key==='design').records;
+ assert.equal(frozen.find(r=>r.id===prd.id).version,1);
+ assert.equal(frozen.find(r=>r.id===prd.id).facts.find(f=>f.key==='scope').value,'交付时范围');
+ assert.equal(frozen.find(r=>r.id===prd.id).facts.find(f=>f.key==='background').value,'原始背景');
+ assert(!frozen.some(r=>r.id===later.id));assert(result.sections.every(s=>s.actions.length===0));
+ // Current field visibility and scope still apply to historical records.
+ const role={id:nextId(),tenantId:root.tenantId,name:'产品档案只读',enabled:true,policies:Object.fromEntries(['biz_productportfolio','biz_productdocs'].map(type=>[type,{scope:'all',actions:['read'],fields:Object.fromEntries(Object.keys(BUSINESS_FIELDS[type]).map(key=>[key,{read:['scope','background'].includes(key)?'hidden':'full',write:false}]))}]))};
+ store.put('roles',role);const reader={...root,id:nextId(),roleIds:[role.id]};
+ const masked=hub(reader);assert(masked.sections.find(s=>s.key==='development').records.length===0);
+ assert(!masked.sections.find(s=>s.key==='design').records[0].facts.some(f=>['scope','background'].includes(f.key)));
+ store.put('roles',{...role,policies:{biz_productportfolio:role.policies.biz_productportfolio}});
+ assert(hub(reader).sections.every(s=>s.records.length===0));
+ const legacy=make('productportfolio',{status:'archived'});
+ make('productdocs',{productId:legacy.id,scope:'不能伪装成历史快照'});
+ const old=businessHub(store.load(),root,'productportfolio',legacy.id,store);
+ assert.equal(old.archive.available,false);assert(old.sections.every(s=>!s.records.length));
+ assert.equal(acceptance.projectId,'shared-project');assert.equal(roadmap.productId,product.id);assert.equal(review.productId,product.id);
+});

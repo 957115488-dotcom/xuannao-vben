@@ -2,6 +2,7 @@ import { requestClient } from '#/api/request';
 import definitions from '#/views/business/modules.json';
 
 export interface BusinessField {
+  readonly?: boolean;
   key: string;
   label: string;
   kind: string;
@@ -17,6 +18,8 @@ export interface BusinessModule {
   description: string;
   flow: string;
   fields: BusinessField[];
+  listColumns?: string[];
+  noun?: string;
 }
 export interface BusinessStep {
   key: string;
@@ -39,9 +42,10 @@ export interface BusinessRow {
   name?: string;
   status?: string;
   [key: string]: any;
-  _access: { writable: string[]; transitions: BusinessStep[]; export: boolean };
+  _access: { writable: string[]; transitions: BusinessStep[]; export: boolean; legalReview?: boolean; deletable?: boolean; deleteReason?: string };
 }
 export interface BusinessMember {
+  disabled?: boolean;
   id: string;
   name: string;
   department: string;
@@ -49,10 +53,14 @@ export interface BusinessMember {
   employeeNo: string;
 }
 export interface BusinessContext {
+  iterationProductCounts?: Record<string, number>;
+  productCounts?: Record<string, number>;
+  comparisonVersions?: {productId:string;version:string}[];
+  officeManagement?: boolean;
   me: { id: string; name: string; deptId: string };
   departments: { id: string; name: string; parentId: string }[];
   members: BusinessMember[];
-  relations: Record<string, { id: string; name: string }[]>;
+  relations: Record<string, { id: string; name: string; productIds?: string[]; editable?: boolean; disabled?: boolean; description?: string; defaults?: Record<string, unknown> }[]>;
   create: { allowed: boolean; writable: string[] };
   statuses: Record<string, string>;
 }
@@ -79,16 +87,39 @@ export const businessFieldLabels: Record<
 export const businessActionKeys: Record<string, string[]> = Object.fromEntries(
   businessModules.map((module) => [
     module.type,
-    ['read', 'create', 'update', 'approve', 'settle', 'export'],
+    ['read', 'create', 'update', 'approve', 'settle', 'export', ...(module.area==='research'?['delete']:[]), ...(['contracts','contractamendments'].includes(module.key) ? ['review'] : [])],
   ]),
 );
 export const businessApi = {
-  workbench: () => requestClient.get<{
-    counts: { pending: number; mine: number; overdue: number };
-    pending: { id: string; name: string; module: string; path: string; status: string }[];
-    mine: { id: string; name: string; module: string; path: string; status: string }[];
-    overdue: { id: string; name: string; module: string; path: string; status: string }[];
-  }>('/business-workbench'),
+  remove: (key:string,id:string,version:number) => requestClient.delete(`/business/${key}/${id}`,{data:{version}}),
+  workbench: () =>
+    requestClient.get<{
+      shortcuts: {label:string;path:string;area:string}[];
+      counts: { pending: number; mine: number; overdue: number; soon: number; receivableReady:number };
+      receivableReady:{id:string;name:string;module:string;path:string;status:string}[];
+      soon: { id: string; name: string; module: string; path: string; status: string }[];
+      pending: {
+        id: string;
+        name: string;
+        module: string;
+        path: string;
+        status: string;
+      }[];
+      mine: {
+        id: string;
+        name: string;
+        module: string;
+        path: string;
+        status: string;
+      }[];
+      overdue: {
+        id: string;
+        name: string;
+        module: string;
+        path: string;
+        status: string;
+      }[];
+    }>('/business-workbench'),
   upload: (file: File) =>
     requestClient.post<{ uploadId: string }>(
       '/business/material-uploads',
@@ -115,6 +146,10 @@ export const businessApi = {
         completed: number;
         amount: number;
       };
+      statusCounts?: Record<string, number>;
+      productGroups?: { id: string; count: number }[];
+      iterationMonths?: { id: string; count: number; items: BusinessRow[] }[];
+      salesView?: string;
     }>(`/business/${key}`, { params }),
   detail: (key: string, id: string) =>
     requestClient.get<BusinessRow>(`/business/${key}/${id}`),

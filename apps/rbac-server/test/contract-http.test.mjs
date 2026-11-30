@@ -1,3 +1,5 @@
+import { MATERIAL_DIRECTORY } from '../material-directory.mjs';
+import { join as materialJoin } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -73,7 +75,7 @@ test('HTTP certificate save accepts attachmentId and splits additional files ato
     uploadIds.push(result.data.uploadId);
     return result.data.uploadId;
   };
-  const filePath = (id) => fileURLToPath(new URL(`../data/material-files/${id}.bin`, import.meta.url));
+  const filePath = (id) => materialJoin(MATERIAL_DIRECTORY, `${id}.bin`);
   const firstUpload = await upload('stored.pdf');
   const withFile = await request('POST', '/oa/hr/contract', { records: [
     { name: 'stored.pdf', employeeId: employee.id, attachments: [{ category: 'certificate', uploadId: firstUpload }] },

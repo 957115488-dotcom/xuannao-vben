@@ -1,4 +1,4 @@
 <script setup lang="ts">
-import HrList from './HrList.vue';
+import TrainingRecords from './TrainingRecords.vue';
 </script>
-<template><HrList kind="training" /></template>
+<template><TrainingRecords mode="plan" /></template>

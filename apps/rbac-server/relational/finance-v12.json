@@ -1,0 +1,171 @@
+{
+  "fromVersion": 11,
+  "fromFingerprint": "876b59b54edf8ab5276a8895bdcdf45fa5183d7a5a7b40ca28922f9a34c77f3a",
+  "toVersion": 12,
+  "fields": [
+    {
+      "table": "fin_subject",
+      "field": {
+        "name": "requestId",
+        "column": "request_id",
+        "kind": "string",
+        "sql": "VARCHAR(191)",
+        "emptyAsNull": true
+      }
+    },
+    {
+      "table": "fin_subject",
+      "field": {
+        "name": "requestHash",
+        "column": "request_hash",
+        "kind": "string",
+        "sql": "TEXT"
+      }
+    },
+    {
+      "table": "fin_subject",
+      "field": {
+        "name": "updatedAt",
+        "column": "updated_at",
+        "kind": "iso",
+        "sql": "DATETIME(3)"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "name": "fin_partner_notes_log",
+      "path": "fin_partner.notesLog",
+      "parent": "fin_partner",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "fin_account_notes_log",
+      "path": "fin_account.notesLog",
+      "parent": "fin_account",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "fin_subject_history",
+      "path": "fin_subject.history",
+      "parent": "fin_subject",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "actorId",
+          "column": "actor_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "fin_subject_notes_log",
+      "path": "fin_subject.notesLog",
+      "parent": "fin_subject",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    }
+  ],
+  "toFingerprint": "90e2c032a20a69d7848caed9af2a4c973c77f33fcdc30335edcfb8c826c2cad3"
+}

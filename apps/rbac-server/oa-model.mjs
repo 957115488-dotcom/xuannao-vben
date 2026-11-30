@@ -1,3 +1,13 @@
+import { stableId } from './snowflake.mjs';
+import { migrateSalaryStandards } from './salary-standards.mjs';
+import { migratePayroll } from './payroll.mjs';
+import { migrateSelfService } from './self-service.mjs';
+import { migrateNoticeMaterials } from './notice-materials.mjs';
+import { migrateStandards } from './performance-standards.mjs';
+import { migratePerformance } from './performance.mjs';
+import { migrateTrainingMaterials } from './training-materials.mjs';
+import { migrateTrainingAssessment } from './training-learning.mjs';
+import { migrateTrainingExamConfig } from './training-plan-exams.mjs';
 import {
   HR_ACTIONS,
   HR_EDITABLE,
@@ -14,6 +24,7 @@ const BASE_OA_FIELDS = {
     ownerId: '关联账号',
     employeeNo: '工号',
     position: '岗位',
+    gradeId: '职级',
     joinDate: '入职日期',
     status: '在职状态',
     phone: '联系电话',
@@ -80,6 +91,7 @@ export const employeeEditable = [
   'deptId',
   'employeeNo',
   'position',
+  'gradeId',
   'joinDate',
   'status',
   'phone',
@@ -131,16 +143,14 @@ export function migrateOa(store) {
               [],
               EDITABLE_FIELDS[type] || [],
             );
-          else if (['staff', 'manager'].includes(role.id)) {
-            const manager = role.id === 'manager';
+          else if (['staff', 'manager'].includes(role.code || role.id)) {
+            const manager = (role.code || role.id) === 'manager';
             const isHrType = Object.hasOwn(HR_FIELDS, type);
             policies[type] = policy(
               type,
               manager ? 'dept_tree' : 'self',
               isHrType
-                ? type === 'oa_report'
-                  ? ['read', 'export']
-                  : manager
+                ? manager
                     ? ['read', 'create', 'update', 'export']
                     : type === 'oa_self_service'
                       ? ['read', 'create', 'update']
@@ -172,10 +182,11 @@ export function migrateOa(store) {
         store.put('roles', { ...role, policies });
       }
       for (const tenantId of new Set(state.users.map((u) => u.tenantId))) {
-        const id = `${tenantId}:oa-hr`;
+        const id = stableId(store, `${tenantId}:oa-hr`);
         if (!state.roles.some((r) => r.id === id))
           store.put('roles', {
             id,
+            code: `${tenantId}:oa-hr`,
             tenantId,
             name: '人事专员',
             enabled: true,
@@ -194,9 +205,9 @@ export function migrateOa(store) {
             ),
           });
       }
-      state.users.forEach((u, index) =>
+      (store.demoMode ? state.users : []).forEach((u, index) =>
         store.put('employees', {
-          id: `oa-employee-${u.id}`,
+          id: stableId(store, `oa-employee-${u.id}`),
           tenantId: u.tenantId,
           type: 'oa_employee',
           ownerId: u.id,
@@ -271,7 +282,7 @@ export function migrateOa(store) {
       }
       for (const role of state.roles) {
         const policy = role.policies?.oa_attendance;
-        if (!builtInRoleIds.has(role.id) || !policy?.actions?.some((action) => ['create', 'update'].includes(action))) continue;
+        if (!builtInRoleIds.has(role.code || role.id) || !policy?.actions?.some((action) => ['create', 'update'].includes(action))) continue;
         const fields = { ...policy.fields };
         for (const field of attendanceWritable) fields[field] = { read: 'full', write: true };
         store.put('roles', { ...role, policies: { ...role.policies, oa_attendance: { ...policy, fields } } });
@@ -280,5 +291,14 @@ export function migrateOa(store) {
     });
   }
   migrateHr(store);
+  migrateTrainingMaterials(store);
+  migrateNoticeMaterials(store);
+  migrateSelfService(store);
+  migratePayroll(store);
+  migrateSalaryStandards(store);
+  migrateTrainingAssessment(store);
+  migrateTrainingExamConfig(store);
+  migratePerformance(store);
+  migrateStandards(store, Object.keys(HR_FIELDS.oa_performance_standard));
   migrateDictionaries(store);
 }

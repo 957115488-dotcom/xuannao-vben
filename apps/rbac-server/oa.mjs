@@ -1,5 +1,21 @@
+import { stableId } from './snowflake.mjs';
+import { randomBytes } from 'node:crypto';
+import { saveOffboarding } from './offboarding.mjs';
+import { nextId } from './snowflake.mjs';
+import { listPageSize, departmentFilter } from './list-options.mjs';
+import { employeeGrades, planGradeSalary } from './salary-standards.mjs';
+import { handlePayroll } from './payroll.mjs';
+import { handleSelfService } from './self-service.mjs';
+import { prepareNoticeMaterials, persistNoticeMaterials, noticeMaterialMetadata } from './notice-materials.mjs';
+import { sortTableRows } from './table-sort.mjs';
+import { noticeRecipients, validateNotice } from './notice.mjs';
+import { handlePerformance } from './performance.mjs';
+import { validateTraining, parseTrainingParticipants, resolveTrainingParticipants, trainingStatus } from './training.mjs';
+import { handleTrainingLearning, validateAssessmentChange, trainingExamScores, settleTrainingAttempts } from './training-learning.mjs';
+import { linkedTrainingExam, preparePlanExam, persistPlanExam } from './training-plan-exams.mjs';
+import { filterTableRows } from './table-filters.mjs';
+import { prepareTrainingMaterials, persistTrainingMaterials, trainingMaterialMetadata } from './training-materials.mjs';
 import { contractAttachmentRows, effectiveContractStatus } from './contract-rows.mjs';
-import { randomUUID } from 'node:crypto';
 import { isAdmin, rulesFor } from './engine.mjs';
 import { hashPassword } from './store.mjs';
 import { attachmentData, MAX_MATERIAL_SIZE, removeMaterialFile, uploadedMaterial } from './material-files.mjs';
@@ -38,7 +54,7 @@ export function nextEmployeeNumber(state, tenantId) {
 }
 
 function generatedInitialPassword() {
-  return '12345678';
+  return `Aa1!${randomBytes(18).toString('base64url')}`;
 }
 
 function compareValues(valueA, valueB) {
@@ -61,6 +77,7 @@ function compareValues(valueA, valueB) {
 }
 
 function applyServerSort(rows, url) {
+  if (url.searchParams.get('columnSort')) return sortTableRows(rows, url);
   const field = url.searchParams.get('sortField') || '';
   const order = url.searchParams.get('sortOrder') || '';
   if (!field || !['asc', 'desc'].includes(order)) return rows;
@@ -88,7 +105,9 @@ function filterHrRows(rows, url, type) {
     rows = rows.filter((row) =>
       type === 'oa_contract' && row.attachmentCategory && row.attachmentCategory !== 'contract'
         ? true
-        : row.status === status,
+        : type === 'oa_training' && ['archived', 'unarchived'].includes(status)
+          ? row.status === 'ended' && row._archived === (status === 'archived')
+          : row.status === status,
     );
   }
   return rows;
@@ -169,11 +188,12 @@ export function projectOa(state, actor, raw, action = 'read') {
   const modes = {};
   for (const f of Object.keys(OA_FIELDS[row.type])) {
     const reads = policies.map((p) => p.fields?.[f]?.read);
-    const mode = reads.includes('full')
+    let mode = reads.includes('full')
       ? 'full'
       : reads.includes('mask')
         ? 'mask'
         : 'hidden';
+    if (row.type === 'oa_performance' && f === 'indicators' && !policies.some(policy => policy.fields?.score?.read === 'full')) mode = 'hidden';
     modes[f] = mode;
     if (mode === 'full') result[f] = row[f] ?? '';
     if (mode === 'mask') result[f] = mask(row[f] ?? '', f);
@@ -200,6 +220,20 @@ export function projectOa(state, actor, raw, action = 'read') {
         row.ownerId === actor.id,
       canExport: rules(state, actor, row, 'export').length > 0,
     };
+  if (action === 'read' && (row.type === 'oa_training' && row.status === 'cancelled' || row.type === 'oa_offboarding' && ['completed','cancelled'].includes(row.status))) result._access.writable = [];
+  if (row.type === 'oa_self_service' && modes.history === 'full' && modes.result !== 'full') {
+    try { result.history = JSON.stringify(JSON.parse(row.history || '[]').map(({ note: _note, ...event }) => event)); }
+    catch { result.history = '[]'; }
+  }
+  if (row.type === 'oa_training' && action === 'read') result._revision = row.revision || 0;
+  if (row.type === 'oa_training' && modes.status === 'full') {
+    result.status = trainingStatus(row);
+    result._archived = row.status === 'completed' || row.status === 'archived';
+    if (modes.startAt === 'full') result._actualStartedAt = row.actualStartedAt || '';
+  }
+  if (row.type === 'oa_training' && modes.assessmentType === 'full') result.assessmentType = row.assessmentType || 'none';
+  if (row.type === 'oa_training' && modes.examConfig === 'full') result._linkedExam = linkedTrainingExam(state,row);
+  if (row.type === 'oa_training' && modes.participants === 'full' && row.assessmentType === 'exam') result._examScores = trainingExamScores(state,row.id);
   if (row.type === 'oa_employee' && action === 'read') {
     result._attachments = (state.attachments || [])
       .filter(
@@ -450,7 +484,7 @@ function planEmployeeAttachments(state, actor, employee, input, store) {
       if (contractInput) {
         const values = validateOnboardingContract(contractInput, true, store, actor.tenantId);
         const contract = oldContract ? { ...oldContract, ...values } : {
-          id: randomUUID(), type: 'oa_contract', tenantId: actor.tenantId,
+          id: nextId(), type: 'oa_contract', tenantId: actor.tenantId,
           ownerId: '', deptId: employee.deptId, name: `${employee.name}的${values.contractType}`,
           employeeId: employee.id, ...values, status: 'active',
         };
@@ -469,7 +503,7 @@ function planEmployeeAttachments(state, actor, employee, input, store) {
         contractId = contract.id;
       }
     }
-    attachments.push({ ...previous, data: undefined, fileId: undefined, ...file, id: previous?.id || randomUUID(), tenantId: actor.tenantId,
+    attachments.push({ ...previous, data: undefined, fileId: undefined, ...file, id: previous?.id || nextId(), tenantId: actor.tenantId,
       employeeId: employee.id, contractId, uploadedAt: replacing ? new Date().toISOString() : previous?.uploadedAt || new Date().toISOString() });
   }
   return { attachments, contracts: [...contracts.values()] };
@@ -519,6 +553,8 @@ export function handleOa({
   send,
 }) {
   if (!path.startsWith('/api/oa/')) return false;
+  // Settle expired answers before projecting training grades or accepting late submissions.
+  settleTrainingAttempts(state, actor, store);
   const candidate = (type) => ({
     type,
     tenantId: actor.tenantId,
@@ -526,6 +562,12 @@ export function handleOa({
     deptId: actor.deptId,
     name: actor.realName,
   });
+  const departmentKey = value => {
+    if (store.layout !== 'relational' || !value) return value;
+    const department = state.depts.find(d => d.tenantId === actor.tenantId && (d.id === value || d.name === value));
+    if (!department) fail(400, '部门无效');
+    return department.id;
+  };
   const own = (table, id) => {
     const row = state[table].find(
       (r) => r.id === id && r.tenantId === actor.tenantId,
@@ -595,6 +637,7 @@ export function handleOa({
       depts: state.depts
         .filter((d) => d.tenantId === actor.tenantId)
         .map((d) => ({ id: d.id, name: d.name, parentId: d.parentId || '' })),
+      employeeGrades: employeeGrades(state, actor),
       employeePositions: [
         ...state.hr_records
           .filter((row) => row.type === 'oa_job_grade' && row.status === 'active')
@@ -805,7 +848,7 @@ export function handleOa({
         ),
       );
     if (status) rows = rows.filter((r) => r.status === status);
-    rows = applyServerSort(rows, url);
+    rows = applyServerSort(filterTableRows(departmentFilter(rows, url, state.depts.filter(d => d.tenantId === actor.tenantId)),url), url);
     if (exporting) {
       store.audit(actor, 'OA导出', table, `${rows.length} 条`);
       send(rows);
@@ -816,11 +859,61 @@ export function handleOa({
       );
       send({
         total: rows.length,
-        items: rows.slice((page - 1) * 20, page * 20),
+        items: rows.slice((page - 1) * listPageSize(url), page * listPageSize(url)),
       });
     }
     return true;
   }
+  if (handlePerformance({ path, method, body, url, state, store, actor, send,
+    admin: isAdmin(state, actor), writable,
+    project: (row, action = 'read') => projectOa(state, actor, row, action),
+    rules: (row, action) => rules(state, actor, row, action),
+    rulesForActor: (user, row, action) => rules(state, user, row, action),
+    projectForActor: (user, row) => projectOa(state, user, row),
+  })) return true;
+  if (handleTrainingLearning({path,url,method,body,state,actor,store,send,project:row=>projectOa(state,actor,row)})) return true;
+  const noticeFileMatch = /^\/api\/oa\/notice\/([^/]+)\/materials\/([^/]+)$/.exec(path);
+  if (noticeFileMatch && method === 'GET') {
+    const row = state.hr_records.find(r => r.id === noticeFileMatch[1] && r.type === 'oa_notice' && r.tenantId === actor.tenantId);
+    if (!row || projectOa(state, actor, row)?._access.fields.materials !== 'full') fail(404, '通知附件不存在或无权查看');
+    const file = state.attachments.find(a => a.id === noticeFileMatch[2] && a.noticeId === row.id && a.tenantId === actor.tenantId);
+    if (!file) fail(404, '通知附件不存在');
+    send({ ...noticeMaterialMetadata(file), data: attachmentData(file) });
+    return true;
+  }
+  const trainingFileMatch = /^\/api\/oa\/training\/([^/]+)\/materials\/([^/]+)$/.exec(path);
+  if (trainingFileMatch && method === 'GET') {
+    const row=state.hr_records.find(r=>r.id===trainingFileMatch[1]&&r.type==='oa_training'&&r.tenantId===actor.tenantId);
+    const visible=row&&projectOa(state,actor,row);
+    if(visible?._access.fields.materials!=='full')fail(404,'培训资料不存在或无权查看');
+    const file=state.attachments.find(a=>a.id===trainingFileMatch[2]&&a.trainingId===row.id&&a.tenantId===actor.tenantId);
+    if(!file)fail(404,'培训资料不存在');
+    send({...trainingMaterialMetadata(file),data:attachmentData(file)});
+    return true;
+  }
+  if (path === '/api/oa/hr/training/exam-options' && method === 'GET') {
+    const allowed = writable(rules(state, actor, candidate('oa_training'), 'create')).includes('examConfig') || state.hr_records.some(r=>r.type==='oa_training' && r.tenantId===actor.tenantId && writable(rules(state,actor,r,'update')).includes('examConfig'));
+    if (!allowed) fail(403, '没有关联考试的权限');
+    send({items:state.hr_records.filter(r=>r.type==='training_paper' && r.tenantId===actor.tenantId && r.status==='published' && (isAdmin(state,actor)||r.ownerId===actor.id)).map(r=>({id:r.id,name:r.name,questionCount:r.questions.length}))});
+    return true;
+  }
+  if (path === '/api/oa/hr/training/options' && method === 'GET') {
+    const canSelect = writable(rules(state, actor, candidate('oa_training'), 'create')).includes('participants') ||
+      state.hr_records.some(row => row.type === 'oa_training' && row.tenantId === actor.tenantId && writable(rules(state, actor, row, 'update')).includes('participants'));
+    const employees = canSelect ? state.employees.filter(row => row.tenantId === actor.tenantId && row.status !== 'left').flatMap(row => {
+      const visible = projectOa(state, actor, row);
+      return visible?._access.fields.name === 'full' && visible._access.fields.deptId === 'full'
+        ? [{id:row.id, name:visible.name, department:visible.deptId, employeeNo:visible._access.fields.employeeNo === 'full' ? visible.employeeNo : ''}]
+        : [];
+    }) : [];
+    send({employees});
+    return true;
+  }
+  if (handlePayroll({ path, method, body, url, state, store, actor, send, project: (row, action = 'read', user = actor) => projectOa(state, user, row, action) })) return true;
+  if (handleSelfService({ path, method, body, url, state, store, actor, send,
+    project: (row, action = 'read', user = actor) => projectOa(state, user, row, action),
+    rules: (row, action) => rules(state, actor, row, action),
+  })) return true;
   const hrMatch = /^\/api\/oa\/hr\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/.exec(
     path,
   );
@@ -829,13 +922,67 @@ export function handleOa({
     const type = HR_KINDS[kind];
     if (!type) fail(404, '人事模块不存在');
     const module = HR_MODULES[kind];
+    if (['POST', 'PUT'].includes(method)) {
+      body = { ...body };
+      if (Object.hasOwn(body, 'deptId')) body.deptId = departmentKey(body.deptId);
+      if (kind === 'organization' && body.parentId && body.parentId !== '无') body.parentId = departmentKey(body.parentId);
+    }
     const recordId = hrMatch[3] ? hrMatch[2] : undefined;
     const action = hrMatch[3] || hrMatch[2];
+    if (kind === 'notice' && action === 'options' && method === 'GET') {
+      const canManage = rules(state, actor, candidate(type), 'create').length || state.hr_records.some(r => r.type === type && rules(state, actor, r, 'update').length);
+      if (!canManage) fail(403, '没有通知管理权限');
+      send({
+        items: state.employees.filter(e => e.tenantId === actor.tenantId && e.status !== 'left' && state.users.some(u => u.id === e.ownerId && u.tenantId === actor.tenantId && u.enabled)).map(e => ({ id: e.id, name: e.name, department: e.deptId })),
+        departments: state.hr_records.filter(row => row.type === 'oa_organization' && row.tenantId === actor.tenantId).map(row => ({ id: state.depts.find(d => d.tenantId === actor.tenantId && d.name === row.name)?.id || row.name, name: row.name, parentId: state.depts.find(d => d.tenantId === actor.tenantId && d.name === row.parentId)?.id || row.parentId || '', status: row.status })),
+      });
+      return true;
+    }
+    if (kind === 'notice' && recordId && action === 'push' && method === 'POST') {
+      strictKeys(body, []);
+      const row = state.hr_records.find(r => r.id === recordId && r.type === type && r.tenantId === actor.tenantId);
+      if (!row || !projectOa(state, actor, row)) fail(404, '通知不存在');
+      if (!writable(rules(state, actor, row, 'update')).includes('status')) fail(403, '没有推送通知的权限');
+      if (row.status !== 'draft') fail(409, '仅草稿可以推送，请勿重复推送');
+      if(row.officeDocumentId) {
+        const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'});
+        if(!state.hr_records.some(d=>d.id===row.officeDocumentId&&d.tenantId===actor.tenantId&&d.type==='biz_officedocuments'&&d.status==='published'&&d.startDate<=today&&(!d.endDate||d.endDate>=today)))fail(409,'来源制度版本已失效，请从当前生效版本重新生成通知');
+      }
+      validateNotice(row, state);
+      const recipients = noticeRecipients(row, state);
+      if (!recipients.length) fail(400, '所选范围没有可接收消息的在职员工');
+      const publishAt = new Date().toISOString();
+      store.transaction(() => {
+        for (const ownerId of recipients) store.put('hr_records', {
+          id: stableId(store, 'oa-notice:' + row.id + ':' + ownerId), type: 'user_notification', tenantId: actor.tenantId, ownerId,
+          noticeId: row.id, title: row.name, message: row.content, createdAt: publishAt, isRead: false, dismissed: false,
+          officeDocumentId: row.officeDocumentId || '', documentEdition: row.documentEdition || '', acknowledgementRequired: !!row.acknowledgementRequired,
+        });
+        store.put('hr_records', { ...row, status: 'published', publishAt });
+        store.audit(actor, '推送通知', row.id, '接收人数 ' + recipients.length);
+      });
+      send({ count: recipients.length });
+      return true;
+    }
+    if (kind === 'notice' && recordId && action === 'archive' && method === 'POST') {
+      strictKeys(body, ['expectedStatus']);
+      const row = state.hr_records.find(r => r.id === recordId && r.type === type && r.tenantId === actor.tenantId);
+      if (!row || !projectOa(state, actor, row)) fail(404, '通知不存在');
+      if (!writable(rules(state, actor, row, 'update')).includes('status')) fail(403, '没有归档通知的权限');
+      if (!['draft','published'].includes(row.status) || body.expectedStatus !== row.status) fail(409, '通知状态已更新，请刷新后重试');
+      save('hr_records', {...row, status:'archived'}, row.status === 'draft' ? '作废通知草稿' : '归档通知');
+      send({id:row.id});return true;
+    }
     const isExport = action === 'export';
     const isCreate = method === 'POST' && !action;
     const isUpdate = method === 'PUT' && action && !isExport;
     const isPositionCreate = kind === 'job-grade' && action === 'position' && method === 'POST';
     const isOnboard = kind === 'recruitment' && action === 'onboard' && method === 'POST';
+    if (kind === 'offboarding' && (isCreate || isUpdate)) {
+      send(saveOffboarding({ state, actor, store, body, id: isUpdate ? action : '',
+        project: row => projectOa(state, actor, row), writable: (row, operation) => writable(rules(state, actor, row, operation)) }));
+      return true;
+    }
     if (
       !isExport &&
       !isCreate &&
@@ -852,7 +999,7 @@ export function handleOa({
         .map((row) => projectOa(state, actor, row, 'read'))
         .filter(Boolean);
       if (type === 'oa_contract') rows = contractAttachmentRows(rows);
-      rows = filterHrRows(rows, url, type);
+      rows = filterTableRows(filterHrRows(departmentFilter(rows, url, state.depts.filter(d => d.tenantId === actor.tenantId)), url, type),url);
       rows = applyServerSort(rows, url);
       const page = Math.max(
         1,
@@ -860,7 +1007,7 @@ export function handleOa({
       );
       send({
         total: rows.length,
-        items: rows.slice((page - 1) * 20, page * 20),
+        items: rows.slice((page - 1) * listPageSize(url), page * listPageSize(url)),
       });
       return true;
     }
@@ -871,7 +1018,8 @@ export function handleOa({
         .map((row) => projectOa(state, actor, row, 'export'))
         .filter(Boolean);
       if (type === 'oa_contract') rows = contractAttachmentRows(rows);
-      rows = filterHrRows(rows, url, type);
+      rows = filterTableRows(filterHrRows(departmentFilter(rows, url, state.depts.filter(d => d.tenantId === actor.tenantId)), url, type),url);
+      rows = applyServerSort(rows, url);
       store.audit(actor, '人事模块导出', kind, `${rows.length} 条`);
       send(rows);
       return true;
@@ -900,11 +1048,23 @@ export function handleOa({
       if (type === 'oa_job_grade' && 'category' in values && !JOB_GRADE_CATEGORIES.includes(values.category))
         fail(400, '类型必须是管理岗或技术岗');
       for (const [key, value] of Object.entries(values)) {
-        if (type === 'oa_contract' && key === 'contractType') {
+        if (type === 'oa_training' && key === 'examConfig') {
+          if (value !== null && (typeof value !== 'object' || Array.isArray(value))) fail(400, '考试配置格式无效');
+        } else if (['oa_training', 'oa_notice'].includes(type) && key === 'materials') {
+          if (!Array.isArray(value)) fail(400, '培训资料列表格式无效');
+        } else if (type === 'oa_notice' && key === 'audienceIds') {
+          text(value, '接收对象', 100000);
+        } else if (type === 'oa_training' && key === 'participants') {
+          parseTrainingParticipants(value);
+        } else if (type === 'oa_training' && ['objective', 'summary'].includes(key)) {
+          text(value, HR_FIELDS[type][key], 2000);
+        } else if (type === 'oa_contract' && key === 'contractType') {
           assertContractType(store, actor.tenantId, text(value, '合同类型', 50));
         } else if (key === 'status') {
           if (!Object.hasOwn(module.statusOptions, value))
             fail(400, '状态无效');
+        } else if (type === 'oa_performance' && key === 'score' && (value === '' || value === null)) {
+          values[key] = '';
         } else if (numberFields.has(key)) {
           if (typeof value !== 'number' || !Number.isFinite(value))
             fail(400, `${HR_FIELDS[type][key]}必须是数字`);
@@ -922,7 +1082,8 @@ export function handleOa({
 
     if (isPositionCreate) {
       strictKeys(body, ['deptId', 'name', 'category']);
-      const departmentName = text(body.deptId, '部门', 100, true);
+      const departmentId = text(body.deptId, '部门', 100, true);
+      const departmentName = state.depts.find(d => d.tenantId === actor.tenantId && d.id === departmentId)?.name || departmentId;
       const positionName = text(body.name, '岗位名称', 100, true);
       const category = text(body.category, '类型', 20, true);
       if (!JOB_GRADE_CATEGORIES.includes(category))
@@ -942,7 +1103,7 @@ export function handleOa({
           (row) =>
             row.tenantId === actor.tenantId &&
             row.type === type &&
-            row.deptId === departmentName &&
+            row.deptId === departmentId &&
             row.name === positionName,
         )
       )
@@ -950,7 +1111,7 @@ export function handleOa({
 
       const target = {
         ...candidate(type),
-        deptId: departmentName,
+        deptId: departmentId,
         name: positionName,
       };
       const allowed = rules(state, actor, target, 'create');
@@ -1003,14 +1164,16 @@ export function handleOa({
         const ids = [];
         for (const template of gradeTemplates) {
           const row = {
-            id: randomUUID(),
+            id: nextId(),
             type,
             tenantId: actor.tenantId,
             ownerId: actor.id,
-            deptId: departmentName,
+            deptId: departmentId,
             name: positionName,
             category,
             ...template,
+            salaryBand: '',
+            requirements: '',
             status: 'active',
           };
           store.put('hr_records', row);
@@ -1024,7 +1187,7 @@ export function handleOa({
         );
         return ids;
       });
-      send({ deptId: departmentName, name: positionName, category, grades: createdIds });
+      send({ deptId: departmentId, name: positionName, category, grades: createdIds });
       return true;
     }
 
@@ -1046,7 +1209,7 @@ export function handleOa({
           text(values.employeeId, '员工', 100, true);
         }
         const row = { ...Object.fromEntries(Object.keys(HR_FIELDS[type]).map((field) => [field, ''])),
-          ...candidate(type), id: randomUUID(),
+          ...candidate(type), id: nextId(),
           ...values, status: isContractFile ? (values.status || 'active') : '',
         };
         const editable = writable(rules(state, actor, row, 'create'));
@@ -1058,7 +1221,7 @@ export function handleOa({
         } else if (!state.employees.some((employee) => employee.tenantId === actor.tenantId && employee.id === row.employeeId)) {
           fail(400, '请选择有效员工');
         }
-        planned.push({ row, attachment: { ...file, id: randomUUID(), tenantId: actor.tenantId,
+        planned.push({ row, attachment: { ...file, id: nextId(), tenantId: actor.tenantId,
           employeeId: row.employeeId, contractId: row.id, uploadedAt: new Date().toISOString() } });
       }
       return planned;
@@ -1097,23 +1260,46 @@ export function handleOa({
         ),
       );
       const row = {
-        id: randomUUID(),
+        id: nextId(),
         type,
         ...Object.fromEntries(Object.keys(HR_FIELDS[type]).map((field) => [field, ''])),
         ...candidate(type),
         ...values,
       };
+      if (type === 'oa_notice') {
+        if (Object.keys(body).some(key => !editable.includes(key))) fail(403, '没有该字段的创建权限');
+        if (body.status && body.status !== 'draft' || body.publishAt) fail(400, '请保存草稿后使用推送操作');
+        row.status = 'draft'; row.publishAt = ''; validateNotice(row, state);
+      }
       if (!row.status) row.status = Object.keys(module.statusOptions)[0];
+      if(type==='oa_offboarding' && row.status==='completed')fail(409,'请先建立离职申请并完成行政交接，不能直接创建已完成的离职记录');
+      if (type === 'oa_performance' && Object.keys(body).some((key) => !editable.includes(key))) fail(403, '没有该字段的创建权限');
+      if (type === 'oa_training') {
+        if (Object.keys(body).some((key) => !editable.includes(key))) fail(403, '没有该字段的创建权限');
+        if (Object.hasOwn(body, 'participants')) row.participants = resolveTrainingParticipants(body.participants, '', state.employees.filter(e => e.tenantId === actor.tenantId), e => projectOa(state, actor, e));
+        validateTraining(row);
+        validateAssessmentChange(state,row);
+        row.revision = 1;
+      }
+      const noticeFiles = type === 'oa_notice' && Object.hasOwn(body, 'materials') ? prepareNoticeMaterials(state, actor, row, body.materials) : null;
+      if (noticeFiles) row.materials = JSON.stringify(noticeFiles.attachments.map(noticeMaterialMetadata));
+      const examPlan = type === 'oa_training' ? preparePlanExam(state,actor,row) : null;
+      const trainingFiles = type === 'oa_training' && Object.hasOwn(body,'materials') ? prepareTrainingMaterials(state,actor,row,body.materials) : null;
+      if(trainingFiles) row.materials=JSON.stringify(trainingFiles.attachments.map(trainingMaterialMetadata));
       if (type === 'oa_contract') validateContractRecord(state, actor.tenantId, row);
       const attachmentRows = attachments.map((attachment) => ({
         ...attachment,
-        id: randomUUID(),
+        id: nextId(),
         tenantId: actor.tenantId,
         employeeId: row.employeeId,
         contractId: attachment.category === 'contract' ? row.id : '',
         uploadedAt: new Date().toISOString(),
       }));
-      if (type === 'oa_contract') {
+      if (noticeFiles) {
+        persistNoticeMaterials(store, actor, row, noticeFiles, '保存通知附件');
+      } else if (type === 'oa_training') {
+        persistTrainingMaterials(store,actor,row,trainingFiles || {attachments:[],removed:[]},'创建培训及资料',()=>persistPlanExam(store,examPlan));
+      } else if (type === 'oa_contract') {
         store.transaction(() => {
           store.put('hr_records', row);
           attachmentRows.forEach((attachment) => store.put('attachments', attachment));
@@ -1132,13 +1318,51 @@ export function handleOa({
           item.id === action && item.tenantId === actor.tenantId && item.type === type,
       );
       if (!row || !projectOa(state, actor, row)) fail(404, '记录不存在');
+      if (type === 'oa_notice') {
+        if (row.status !== 'draft') fail(409, '已推送或归档的通知不可编辑');
+        if(row.officeDocumentId && body.materials && (body.materials.some(f=>!f.id||!state.attachments.some(a=>a.id===f.id&&a.noticeId===row.id))||body.materials.length!==state.attachments.filter(a=>a.noticeId===row.id).length))fail(400,'制度通知附件由具体文件版本生成，不能更换；请从制度文件重新生成');
+        if (body.status && body.status !== 'draft' || body.publishAt) fail(400, '请使用推送操作发布通知');
+        validateNotice({ ...row, ...body }, state);
+      }
+      if (type === 'oa_training') {
+        if (['completed','cancelled'].includes(row.status)) fail(409, '已归档或已取消培训不可修改');
+        if (body.revision !== (row.revision || 0)) fail(409, '培训已更新，请刷新后重新编辑');
+        if (body.operation === 'cancel') {
+          strictKeys(body, ['operation', 'revision']);
+          const fields = writable(rules(state, actor, row, 'update'));
+          if (!fields.includes('status')) fail(403, '没有取消培训的权限');
+          if (trainingStatus(row) !== 'planned') fail(409, '仅未开始的培训可以取消');
+          const exams = state.hr_records.filter(e => e.tenantId === actor.tenantId && e.type === 'training_exam' && e.trainingId === row.id && e.status !== 'cancelled');
+          if (exams.length && (!fields.includes('examConfig') || exams.some(e => e.source !== 'training-plan') && !isAdmin(state, actor))) fail(403, '没有取消关联考试的权限');
+          if (state.hr_records.some(r => r.tenantId === actor.tenantId && r.type === 'training_attempt' && exams.some(e => e.id === r.examId))) fail(409, '已有考试答卷，不能取消培训');
+          store.transaction(() => {
+            store.put('hr_records', {...row, status:'cancelled', revision:(row.revision || 0)+1});
+            for (const exam of exams) store.put('hr_records', {...exam,status:'cancelled',revision:(exam.revision || 0)+1});
+            store.audit(actor, '取消培训计划', row.id, '同步取消尚无答卷的关联考试');
+          });
+          send({id:row.id});return true;
+        }
+        if (body.operation === 'start-early') {
+          strictKeys(body, ['operation', 'revision']);
+          if (!writable(rules(state, actor, row, 'update')).includes('status')) fail(403, '没有开始培训的权限');
+          if (trainingStatus(row) !== 'planned') fail(409, '仅未开始的培训可以提前开始，请刷新后重试');
+          if (!parseTrainingParticipants(row.participants).length) fail(400, '请先在培训计划中添加参训人员');
+          const updated = { ...row, status: 'ongoing', actualStartedAt: new Date().toISOString(), revision: (row.revision || 0) + 1 };
+          validateTraining(updated, row);
+          save('hr_records', updated, '提前开始培训');
+          send({ id: row.id });
+          return true;
+        }
+        const { revision: _revision, ...values } = body;
+        body = values;
+      }
       if (type === 'oa_contract' && (Object.hasOwn(body, 'attachmentId') || Object.hasOwn(body, 'records'))) {
         strictKeys(body, [...HR_EDITABLE[type], 'attachments', 'attachmentId', 'records']);
         let attachment = state.attachments.find((item) => item.id === body.attachmentId &&
           item.tenantId === actor.tenantId && item.employeeId === row.employeeId &&
           (!item.contractId || item.contractId === row.id));
         if (!Object.hasOwn(body, 'attachmentId') && !state.attachments.some((item) => item.tenantId === actor.tenantId && item.contractId === row.id)) {
-          attachment = { id: randomUUID(), tenantId: actor.tenantId, employeeId: row.employeeId, contractId: row.id, category: 'contract' };
+          attachment = { id: nextId(), tenantId: actor.tenantId, employeeId: row.employeeId, contractId: row.id, category: 'contract' };
         }
         if (!attachment) fail(404, '当前资料不存在');
         const values = Object.fromEntries(Object.entries(body).filter(([key]) => !['attachments', 'attachmentId', 'records'].includes(key)));
@@ -1165,7 +1389,7 @@ export function handleOa({
             item.employeeId === row.employeeId && item.category === 'contract' &&
             (item.contractId === row.id || (!item.contractId && !attachment.contractId)));
           if (siblings.length > 1) {
-            updated = { ...updated, id: randomUUID() };
+            updated = { ...updated, id: nextId() };
             if (updated.contractNo === row.contractNo) fail(400, '该历史记录共用合同编号，请为当前文件填写独立合同编号');
             const createFields = writable(rules(state, actor, updated, 'create'));
             if (['name', ...module.required].some((key) => !createFields.includes(key))) fail(403, '没有拆分合同的创建权限');
@@ -1229,6 +1453,21 @@ export function handleOa({
       );
       const { attachments: _bodyAttachments, ...fieldBody } = body;
       const updated = { ...row, ...fieldBody };
+      if(type==='oa_offboarding' && updated.status==='completed' && row.status!=='completed') {
+        const handover=state.hr_records.find(r=>r.type==='biz_handovers'&&r.tenantId===actor.tenantId&&r.sourceKey===`leave:${row.id}`);
+        if(!handover || handover.status!=='completed') fail(409,'请先生成并完成行政离职交接单，再完成人事离职办理');
+      }
+      if (type === 'oa_training') {
+        if (Object.hasOwn(body, 'participants')) updated.participants = resolveTrainingParticipants(body.participants, row.participants, state.employees.filter(e => e.tenantId === actor.tenantId), e => projectOa(state, actor, e));
+        validateTraining(updated, row);
+        validateAssessmentChange(state,updated,row);
+        updated.revision = (row.revision || 0) + 1;
+      }
+      const noticeFiles = type === 'oa_notice' && Object.hasOwn(body, 'materials') ? prepareNoticeMaterials(state, actor, updated, body.materials) : null;
+      if (noticeFiles) updated.materials = JSON.stringify(noticeFiles.attachments.map(noticeMaterialMetadata));
+      const examPlan = type === 'oa_training' ? preparePlanExam(state,actor,updated,row) : null;
+      const trainingFiles = type === 'oa_training' && Object.hasOwn(body,'materials') ? prepareTrainingMaterials(state,actor,updated,body.materials) : null;
+      if(trainingFiles) updated.materials=JSON.stringify(trainingFiles.attachments.map(trainingMaterialMetadata));
       if (type === 'oa_contract') validateContractRecord(state, actor.tenantId, updated, row.id);
       const newAttachments =
         type === 'oa_contract' && Object.hasOwn(body, 'attachments')
@@ -1243,7 +1482,7 @@ export function handleOa({
         fail(400, '该记录已有合同附件，新合同请单独新增并填写日期');
       const attachmentRows = newAttachments.map((attachment) => ({
         ...attachment,
-        id: randomUUID(),
+        id: nextId(),
         tenantId: actor.tenantId,
         employeeId: updated.employeeId,
         contractId: attachment.category === 'contract' ? row.id : '',
@@ -1267,7 +1506,11 @@ export function handleOa({
             fail(400, `${HR_FIELDS[type][field]}不能为空`);
         }
       }
-      if (type === 'oa_contract') {
+      if (noticeFiles) {
+        persistNoticeMaterials(store, actor, updated, noticeFiles, '更新通知附件');
+      } else if (type === 'oa_training') {
+        persistTrainingMaterials(store,actor,updated,trainingFiles || {attachments:[],removed:[]},'更新培训及资料',()=>persistPlanExam(store,examPlan));
+      } else if (type === 'oa_contract') {
         store.transaction(() => {
           store.put('hr_records', updated);
           attachmentRows.forEach((attachment) => store.put('attachments', attachment));
@@ -1329,7 +1572,7 @@ export function handleOa({
         fail(400, '请为每个合同文件分别填写合同信息');
       const contracts = contractAttachments.map((item) => ({
         ...validateOnboardingContract(item.contract || body, true, store, actor.tenantId),
-        id: randomUUID(),
+        id: nextId(),
       }));
       if (new Set(contracts.map((item) => item.contractNo)).size !== contracts.length)
         fail(409, '合同编号重复');
@@ -1398,7 +1641,7 @@ export function handleOa({
       )
         fail(409, '工号已存在');
 
-      const employeeId = randomUUID();
+      const employeeId = nextId();
       const username = `${COMPANY_CODE}${String(body.employeeNo).toLowerCase()}`;
       if (!/^[a-zA-Z0-9_.-]+$/.test(username) || username.length > 64) {
         fail(400, '工号需仅包含字母、数字、点、横线或下划线，且不能超过 64 个字符');
@@ -1408,19 +1651,19 @@ export function handleOa({
       }
       const initialPassword = generatedInitialPassword();
       const user = {
-        id: randomUUID(),
+        id: nextId(),
         tenantId: actor.tenantId,
         username,
         realName: row.name,
         deptId: employeeCandidate.deptId,
-        roleIds: ['staff'],
+        roleIds: [state.roles.find(role => (role.code || role.id) === 'staff' && role.tenantId === actor.tenantId).id],
         enabled: true,
         passwordHash: hashPassword(initialPassword),
       };
       let contractIndex = 0;
       const attachmentRows = attachments.map(({ contract: _contract, ...attachment }) => ({
         ...attachment,
-        id: randomUUID(),
+        id: nextId(),
         tenantId: actor.tenantId,
         employeeId,
         contractId: attachment.category === 'contract' ? contracts[contractIndex++].id : '',
@@ -1435,6 +1678,7 @@ export function handleOa({
         name: row.name,
         employeeNo: body.employeeNo,
         position: body.position,
+        gradeId: body.gradeId || '',
         joinDate: body.joinDate,
         status: body.status,
         phone: body.phone,
@@ -1449,6 +1693,7 @@ export function handleOa({
         emergencyContactPhone: body.emergencyContactPhone,
         notes: body.notes || '',
       };
+      const salaryProfile = planGradeSalary(state, actor, employee);
       const contractRows = contracts.map((contract) => ({
             id: contract.id,
             type: 'oa_contract',
@@ -1467,7 +1712,10 @@ export function handleOa({
       store.transaction(() => {
         store.put('users', user);
         store.put('employees', employee);
+        if (salaryProfile) store.put('hr_records', salaryProfile);
         store.put('hr_records', { ...row, stage: 'hired', employeeId });
+        for(const handover of state.hr_records.filter(h=>h.type==='biz_handovers'&&h.tenantId===actor.tenantId&&h.sourceKey===`candidate:${row.id}`))
+          store.put('hr_records',{...handover,employeeUserId:user.id,dueDate:handover.dueDate||employee.joinDate,version:(handover.version||0)+1});
         contractRows.forEach((contract) => store.put('hr_records', contract));
         attachmentRows.forEach((attachment) => store.put('attachments', attachment));
         store.audit(
@@ -1523,7 +1771,7 @@ export function handleOa({
       body.action === 'in'
         ? {
             ...candidate('oa_attendance'),
-            id: randomUUID(),
+            id: nextId(),
             workDate,
             checkIn: now.toISOString(),
             checkOut: '',
@@ -1585,7 +1833,7 @@ export function handleOa({
     strictKeys(body, ['department']);
     const allowed = rules(state, actor, employee, 'update');
     if (!allowed.length) fail(403, '无权维护该员工档案');
-    const department = text(body.department, '部门', 100, true);
+    const department = departmentKey(text(body.department, '部门', 100, true));
     if (employee.ownerId) {
       const user = state.users.find(
         (item) =>
@@ -1601,6 +1849,18 @@ export function handleOa({
       );
     }
     send(true);
+    return true;
+  }
+  const confirmationMatch = /^\/api\/oa\/employees\/([^/]+)\/confirm$/.exec(path);
+  if (confirmationMatch && method === 'POST') {
+    strictKeys(body, []);
+    const row = own('employees', confirmationMatch[1]);
+    if (!projectOa(state, actor, row)) fail(404, '员工不存在');
+    const allowed = rules(state, actor, row, 'update');
+    if (!allowed.length || !writable(allowed).includes('status')) fail(403, '没有员工转正权限');
+    if (row.status !== 'probation') fail(409, '只能办理试用期员工转正，请刷新列表');
+    save('employees', { ...row, status: 'active' }, '员工转正');
+    send({ id: row.id });
     return true;
   }
   const employeeMatch = /^\/api\/oa\/employees(?:\/([^/]+))?$/.exec(path);
@@ -1630,15 +1890,15 @@ export function handleOa({
         if (state.users.some((u) => u.username === username))
           fail(409, '登录账号已存在');
         generatedUser = user = {
-          id: randomUUID(), tenantId: actor.tenantId, username,
-          realName: name, deptId, roleIds: ['staff'], enabled: true,
+          id: nextId(), tenantId: actor.tenantId, username,
+          realName: name, deptId, roleIds: [state.roles.find(role => (role.code || role.id) === 'staff' && role.tenantId === actor.tenantId).id], enabled: true,
         };
       }
       if (!user) fail(400, '请选择有效的关联账号');
       if (state.employees.some((e) => e.ownerId === user.id))
         fail(409, '该账号已有员工档案');
       row = {
-        id: randomUUID(),
+        id: nextId(),
         type: 'oa_employee',
         tenantId: actor.tenantId,
         ownerId: user.id,
@@ -1663,6 +1923,7 @@ export function handleOa({
       fail(403, '包含只读或隐藏字段');
     for (const [key, value] of Object.entries(values))
       text(value, OA_FIELDS.oa_employee[key], key === 'notes' ? 2000 : 200);
+    const previousEmployee = id ? { ...row } : undefined;
     row = { ...row, ...values };
     text(row.employeeNo, '工号', 64, true);
     if (
@@ -1687,19 +1948,26 @@ export function handleOa({
     const linkedUser = generatedUser || state.users.find(
       (user) => user.id === row.ownerId && user.tenantId === actor.tenantId,
     );
+    if (row.status === 'left' && linkedUser && (linkedUser.id === actor.id || isAdmin(state, linkedUser)))
+      fail(409, '不能将当前账号或系统管理员设为离职，请先调整账号权限');
+    const salaryProfile = planGradeSalary(state, actor, row, previousEmployee);
     const materials = planEmployeeAttachments(state, actor, row, body.attachments, store);
+    const initialPassword = generatedUser ? generatedInitialPassword() : undefined;
     store.transaction(() => {
       if (linkedUser) store.put('users', {
         ...linkedUser, realName: row.name, deptId: row.deptId,
-        ...(generatedUser ? { passwordHash: hashPassword(generatedInitialPassword()) } : {}),
+        ...(row.status === 'left' ? { enabled: false } : {}),
+        ...(generatedUser ? { passwordHash: hashPassword(initialPassword) } : {}),
       });
       store.put('employees', row);
+      if (row.status === 'left' && linkedUser) store.db.prepare('DELETE FROM sessions WHERE userId=?').run(linkedUser.id);
+      if (salaryProfile) store.put('hr_records', salaryProfile);
       materials.contracts.forEach((contract) => store.put('hr_records', contract));
       materials.attachments.forEach((attachment) => store.put('attachments', attachment));
       store.audit(actor, id ? 'OA更新员工档案' : 'OA创建员工档案', row.id);
     });
     send({ id: row.id, ...(generatedUser ? {
-      username: generatedUser.username, initialPassword: generatedInitialPassword(),
+      username: generatedUser.username, initialPassword,
     } : {}) });
     return true;
   }
@@ -1741,7 +2009,7 @@ export function handleOa({
       fail(409, '与现有待审批或已通过的请假时间重叠');
     const row = {
       ...candidate('oa_leave'),
-      id: randomUUID(),
+      id: nextId(),
       leaveType: body.leaveType,
       startAt,
       endAt,

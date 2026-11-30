@@ -5,6 +5,7 @@ import type { RequestClientOptions } from '@vben/request';
 
 import { useAppConfig } from '@vben/hooks';
 import { i18n } from '@vben/locales';
+import { bt, businessMessage } from '#/locales/business';
 import { preferences } from '@vben/preferences';
 import {
   authenticateResponseInterceptor,
@@ -107,7 +108,11 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
       const responseData = error?.response?.data ?? {};
       const errorMessage = responseData?.error ?? responseData?.message ?? '';
       // 如果没有错误信息，则会根据状态码进行提示
-      ElMessage.error(errorMessage || msg);
+      const params = { ...responseData.messageParams };
+      if (typeof params.field === 'string') params.field = bt(params.field);
+      ElMessage.error(responseData.messageKey
+        ? businessMessage(responseData.messageKey, params, errorMessage || msg)
+        : bt(errorMessage || msg));
     }),
   );
 

@@ -1,0 +1,115 @@
+import { nextId } from './snowflake.mjs';
+import {
+  uploadedMaterial,
+  removeMaterialFile,
+  TRAINING_MATERIAL_TYPES,
+} from './material-files.mjs';
+const fail = (status, message) => {
+  throw Object.assign(new Error(message), { status });
+};
+export function trainingMaterialMetadata(file) {
+  return {
+    id: file.id,
+    name: file.name,
+    size: file.size,
+    mimeType: file.mimeType,
+    uploadedAt: file.uploadedAt,
+  };
+}
+export function prepareTrainingMaterials(state, actor, training, input) {
+  if (!Array.isArray(input)) fail(400, '培训资料列表格式无效');
+  const existing = state.attachments.filter(
+    (a) => a.tenantId === actor.tenantId && a.trainingId === training.id,
+  );
+  const ids = new Set(),
+    files = new Set();
+  const attachments = input.map((item) => {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      Array.isArray(item) ||
+      Object.keys(item).some((k) => !['id', 'uploadId'].includes(k)) ||
+      !!item.id === !!item.uploadId
+    )
+      fail(400, '培训资料参数无效');
+    let file;
+    if (item.id) {
+      file = existing.find((a) => a.id === item.id);
+      if (!file) fail(404, '培训资料不存在');
+    } else {
+      const source = uploadedMaterial(item.uploadId, actor);
+      if (
+        TRAINING_MATERIAL_TYPES[source.name.split('.').pop().toLowerCase()] !==
+        source.mimeType
+      )
+        fail(400, '培训资料格式不支持');
+      file = {
+        ...source,
+        id: nextId(),
+        tenantId: actor.tenantId,
+        trainingId: training.id,
+        uploadedAt: new Date().toISOString(),
+      };
+    }
+    if (ids.has(file.id) || files.has(file.fileId)) fail(400, '培训资料重复');
+    ids.add(file.id);
+    files.add(file.fileId);
+    return file;
+  });
+  return { attachments, removed: existing.filter((a) => !ids.has(a.id)) };
+}
+export function persistTrainingMaterials(store, actor, row, plan, action, persistRelated = () => {}) {
+  store.transaction(() => {
+    store.put('hr_records', row);
+    persistRelated();
+    for (const file of plan.attachments) store.put('attachments', file);
+    for (const file of plan.removed) store.remove('attachments', file.id);
+    store.audit(
+      actor,
+      action,
+      row.id,
+      `培训资料 ${plan.attachments.length} 个，移除 ${plan.removed.length} 个`,
+    );
+  });
+  const references = new Set(store.load().attachments.map((a) => a.fileId));
+  for (const file of plan.removed)
+    if (file.fileId && !references.has(file.fileId)) {
+      // Metadata is already committed; a cleanup failure can be retried by pruning.
+      try {
+        removeMaterialFile(file.fileId);
+      } catch {
+        /* orphan cleanup */
+      }
+    }
+}
+export function migrateTrainingMaterials(store) {
+  if (
+    store.db
+      .prepare('SELECT id FROM module_migrations WHERE id=?')
+      .get('training-materials-v1')
+  )
+    return;
+  store.transaction(() => {
+    for (const role of store.load().roles) {
+      const policy = role.policies?.oa_training;
+      if (!policy || policy.fields?.materials) continue;
+      const source = policy.fields?.objective || {
+        read: 'hidden',
+        write: false,
+      };
+      store.put('roles', {
+        ...role,
+        policies: {
+          ...role.policies,
+          oa_training: {
+            ...policy,
+            fields: { ...policy.fields, materials: { ...source } },
+          },
+        },
+      });
+    }
+    store.db
+      .prepare('INSERT INTO module_migrations(id) VALUES (?)')
+      .run('training-materials-v1');
+  });
+}

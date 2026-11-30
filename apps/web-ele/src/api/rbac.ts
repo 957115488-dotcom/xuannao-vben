@@ -1,8 +1,12 @@
 import { businessTypeLabels, businessFieldLabels, businessActionKeys } from './business';
+import financePermissions from './finance-permissions.json';
+import resourceFields from './resource-fields.json';
 import { requestClient } from '#/api/request';
 import { oaActionKeys, oaFieldLabels, oaTypeLabels } from '#/api/oa';
 
 export const fieldLabels: Record<string, string> = {
+  ...resourceFields.customer,
+  ...resourceFields.project,
   name: '名称',
   status: '状态',
   deptId: '所属部门',
@@ -22,6 +26,7 @@ export const typeLabels: Record<string, string> = {
   ...resourceTypeLabels,
   ...oaTypeLabels,
   ...businessTypeLabels,
+  ...financePermissions.labels,
 };
 export const actionLabels: Record<string, string> = {
   read: '查看',
@@ -30,14 +35,18 @@ export const actionLabels: Record<string, string> = {
   delete: '删除',
   export: '导出',
   approve: '审批',
+  process: '办理',
+  pay: '登记发放',
+  publish: '发布工资条',
   settle: '结算 / 开票',
+  review: '法务审查',
 };
 export const fieldsForType = (type: string): Record<string, string> =>
-  oaFieldLabels[type] || businessFieldLabels[type] || fieldLabels;
+  oaFieldLabels[type] || businessFieldLabels[type] || (financePermissions.fields as Record<string, Record<string,string>>)[type] || fieldLabels;
 export const actionsForType = (type: string): Record<string, string> =>
   Object.fromEntries(
     (
-      oaActionKeys[type] || businessActionKeys[type] || ['read', 'create', 'update', 'delete', 'export']
+      oaActionKeys[type] || businessActionKeys[type] || (type.startsWith('fin_') ? ['read','create','update','approve','settle','export'] : ['read', 'create', 'update', 'delete', 'export'])
     ).map((key) => [
       key,
       type === 'oa_attendance' && key === 'create'
@@ -54,6 +63,10 @@ export const scopeLabels: Record<string, string> = {
   dept_tree: '本部门及下级',
   custom: '指定部门',
   all: '全部数据',
+  collaboration: '参与的产品、项目及关联资料',
+  published: '已发布资料 / 可用非生产环境',
+  assigned_review: '指定给我的评审事项',
+  finance_source: '财务来源单据及业务依据',
 };
 export interface FieldRule {
   read: 'full' | 'hidden' | 'mask';
@@ -121,7 +134,7 @@ export interface Context {
   resourceOptions: { id: string; type: string; name: string }[];
 }
 export interface Audit {
-  id: number;
+  id: string;
   time: string;
   actor: string;
   action: string;
@@ -143,6 +156,8 @@ export const newPolicies = (): Record<string, Policy> =>
     ]),
   );
 export const api = {
+  assignRoleMembers: (id: string, userIds: string[], expectedUserIds: string[]) =>
+    requestClient.put<{ added: number; removed: number; total: number }>(`/rbac/roles/${id}/members`, { userIds, expectedUserIds }),
   context: () => requestClient.get<Context>('/rbac/context'),
   resources: (params: Record<string, unknown>) =>
     requestClient.get<{ items: Resource[]; total: number }>('/rbac/resources', {
@@ -156,9 +171,9 @@ export const api = {
       : requestClient.post(`/rbac/${table}`, value),
   remove: (table: string, id: string) =>
     requestClient.delete(`/rbac/${table}/${id}`),
-  export: (type: string, q: string) =>
+  export: (type: string, q: string, filters: Record<string, unknown> = {}) =>
     requestClient.get<Resource[]>('/rbac/resources/export', {
-      params: { type, q },
+      params: { ...filters, type, q },
     }),
   audit: () => requestClient.get<Audit[]>('/rbac/audit'),
 };

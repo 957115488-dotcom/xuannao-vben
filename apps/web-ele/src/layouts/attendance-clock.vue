@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { bt } from '#/locales/business';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ElButton, ElMessage } from 'element-plus';
 
@@ -32,7 +33,7 @@ async function clock(action: 'in' | 'out') {
   try {
     const result = await oaApi.clock(action);
     if (action === 'out') await showOffWorkDialog(result.todayWorkedMs);
-    else ElMessage.success('签到成功');
+    else ElMessage.success(bt('签到成功'));
     await loadContext();
     window.dispatchEvent(new CustomEvent('oa:clock'));
   } catch {
@@ -73,7 +74,7 @@ onBeforeUnmount(() => {
       :loading='saving'
       @click='handleCheckOut'
     >
-      签退
+      {{ bt('签退') }}
     </ElButton>
     <ElButton
       v-else-if='showCheckIn'
@@ -82,7 +83,7 @@ onBeforeUnmount(() => {
       :loading='saving'
       @click='handleCheckIn'
     >
-      签到
+      {{ bt('签到') }}
     </ElButton>
   </div>
 </template>

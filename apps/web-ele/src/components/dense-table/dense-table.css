@@ -1,0 +1,83 @@
+.dense-table.el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  font-size: 13px;
+}
+.dense-table.el-table .el-table__cell {
+  padding: 5px 0 !important;
+}
+.dense-table.el-table .cell {
+  padding: 0 8px !important;
+  font-size: 13px;
+  line-height: 20px;
+  word-break: normal;
+}
+.dense-table.el-table th.el-table__cell {
+  height: 34px;
+  font-weight: 600;
+}
+.dense-table.el-table th.el-table__cell > .cell {
+  white-space: nowrap;
+}
+.dense-table.el-table td.el-table__cell {
+  height: 34px;
+}
+.dense-table .el-button.is-link {
+  font-size: 13px;
+  line-height: 20px;
+  padding: 1px 0;
+}
+.dense-table .el-button + .el-button {
+  margin-left: 9px;
+}
+.dense-table .el-tag {
+  height: 22px;
+  line-height: 20px;
+  font-size: 12px;
+  padding: 0 6px;
+}
+.dense-table .el-input,
+.dense-table .el-select,
+.dense-table .el-input-number {
+  --el-component-size: 28px;
+  --el-input-height: 28px;
+  --el-select-input-font-size: 13px;
+}
+.dense-table .objective-preview {
+  -webkit-line-clamp: 2 !important;
+  line-height: 20px !important;
+}
+.dense-table .course-sub,
+.dense-table .course-secondary,
+.dense-table .secondary,
+.dense-table .muted {
+  margin-top: 2px;
+  line-height: 18px;
+}
+.dense-table .employee-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+.dense-table .el-table__column-resize-proxy {
+  border-left: 2px solid var(--el-color-primary);
+}
+.dense-table .compact-materials,
+.dense-table .compact-file {
+  padding: 0 !important;
+}
+.dense-table .compact-file-preview {
+  gap: 2px !important;
+}
+.dense-table .compact-footer {
+  margin-top: 2px !important;
+  line-height: 18px;
+}
+.dense-table .compact-type {
+  height: 20px;
+  width: 28px;
+  font-size: 10px;
+}
+.dense-table .roster-person {
+  padding: 0;
+  gap: 6px;
+}

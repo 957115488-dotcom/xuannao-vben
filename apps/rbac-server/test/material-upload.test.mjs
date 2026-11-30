@@ -1,3 +1,5 @@
+import { MATERIAL_DIRECTORY } from '../material-directory.mjs';
+import { join as materialJoin } from 'node:path';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
@@ -14,7 +16,7 @@ test('50MB upload, larger rejection, unrestricted batch size and secured attachm
   const uploaded = [];
   t.after(async () => {
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); store.close();
-    for (const id of uploaded) for (const ext of ['bin', 'json']) unlinkSync(new URL(`../data/material-files/${id}.${ext}`, import.meta.url));
+    for (const id of uploaded) for (const ext of ['bin', 'json']) unlinkSync(materialJoin(MATERIAL_DIRECTORY, `${id}.${ext}`));
   });
   const login = await fetch(base + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'vben', password: 'Vben#2026!' }) });
   const token = (await login.json()).data.accessToken;

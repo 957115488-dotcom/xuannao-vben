@@ -1,0 +1,17 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const path='apps/rbac-server/relational/schema.json',schema=JSON.parse(readFileSync(path)),old=structuredClone(schema);
+if(schema.version!==5)throw Error('Expected schema v5');
+const modulesPath='apps/web-ele/src/views/business/modules.json',modules=JSON.parse(readFileSync(modulesPath)),module=modules.find(m=>m.key==='competitoranalyses');
+if(!module.fields.some(f=>f.key==='comparisonRows'))module.fields.splice(module.fields.findIndex(f=>f.key==='scope'),0,{key:'ourVersion',label:'我们的产品版本',kind:'text'},{key:'competitorVersion',label:'竞品版本',kind:'text'},{key:'comparisonRows',label:'逐项对比',kind:'comparisonRows'});
+module.fields.find(f=>f.key==='findings').label='优势与短板';module.fields.find(f=>f.key==='recommendations').label='改进建议与行动';writeFileSync(modulesPath,JSON.stringify(modules,null,2)+'\n');
+const root=schema.tables.find(t=>t.name==='biz_competitoranalyses');
+const columns=[{name:'ourVersion',column:'our_version',kind:'string',sql:'VARCHAR(200)'},{name:'competitorVersion',column:'competitor_version',kind:'string',sql:'VARCHAR(200)'}];
+root.fields.push(...columns);
+const table={name:'biz_competitoranalyses_comparison_rows',path:'biz_competitoranalyses.comparisonRows',parent:root.name,collection:'array',fields:['dimension','ours','theirs','ourEvidence','theirEvidence'].map(name=>({name,column:name.replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),kind:'string',sql:name==='dimension'?'VARCHAR(80)':'TEXT',empty:true})),children:[]};
+root.children.push({name:'comparisonRows',table:table.name,kind:'array'});schema.tables.push(table);
+schema.version=6;delete schema.fingerprint;schema.fingerprint=createHash('sha256').update(JSON.stringify(schema)).digest('hex');
+writeFileSync(path,JSON.stringify(schema,null,2)+'\n');
+writeFileSync('apps/rbac-server/relational/comparison-v6.json',JSON.stringify({fromVersion:old.version,fromFingerprint:old.fingerprint,toVersion:6,toFingerprint:schema.fingerprint,columns:columns.map(f=>({table:root.name,...f})),tables:[table]},null,2)+'\n');
+const commentsPath='apps/rbac-server/relational/table-comments.json',comments=JSON.parse(readFileSync(commentsPath));comments[table.name]='竞品分析逐项产品对比';writeFileSync(commentsPath,JSON.stringify(comments,null,2)+'\n');
+console.log('Prepared additive comparison schema v6');

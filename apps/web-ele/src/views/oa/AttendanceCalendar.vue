@@ -108,10 +108,6 @@ function inRange(workDate: string) {
     (!props.rangeEnd || workDate <= props.rangeEnd)
   );
 }
-function formatHours(ms: number) {
-  if (!ms) return '0h';
-  return `${Number((ms / 3_600_000).toFixed(1))}h`;
-}
 function formatDuration(ms: number) {
   const minutes = Math.round(ms / 60_000);
   if (!minutes) return '0 分钟';
@@ -139,27 +135,23 @@ function cellPrimary(workDate: string) {
   const day = summaryFor(workDate);
   if (!day) return '';
   if (props.hasEmployee) return singleStatus(day);
-  return `应签${expectedFor(day)}`;
+  return `应签 ${expectedFor(day)}`;
 }
 function cellSecondary(workDate: string) {
   const day = summaryFor(workDate);
   if (!day) return '';
-  if (props.hasEmployee) return `工时${formatHours(day.workedMs)}`;
-  return `实签${day.checkedInCount}`;
+  if (props.hasEmployee) return `工时 ${Number((day.workedMs / 3_600_000).toFixed(1))}h`;
+  return `实签 ${day.checkedInCount}`;
 }
 function cellTertiary(workDate: string) {
   const day = summaryFor(workDate);
   if (!day) return '';
   if (props.hasEmployee) return day.openCount ? '未签退' : '';
-  return `迟到${day.lateCount}`;
+  return `迟到 ${day.lateCount}`;
 }
 function cellPrimaryWarning(workDate: string) {
   const day = summaryFor(workDate);
   return !!props.hasEmployee && !!day && day.lateCount > 0;
-}
-function cellTertiaryWarning(workDate: string) {
-  const day = summaryFor(workDate);
-  return !!day && day.lateCount > 0;
 }
 function cellTitle(workDate: string) {
   const day = summaryFor(workDate);
@@ -200,19 +192,19 @@ function goToday() {
 <template>
   <div class="attendance-calendar" :class="{ 'is-loading': loading }">
     <div class="calendar-head">
-      <div>
+      <div class="calendar-title">
         <strong>{{ monthLabel }}</strong>
-        <span class="calendar-subtitle">点击日期筛选</span>
+        <span v-if="days.some(day => day.openCount)" class="calendar-legend"><i class="calendar-dot is-open" />未签退</span>
       </div>
       <div class="calendar-nav">
-        <ElButton size="small" :disabled="!month" @click="moveMonth(-1)"
-          >上月</ElButton
+        <ElButton size="small" class="month-arrow" aria-label="上月" title="上月" :disabled="!month" @click="moveMonth(-1)"
+          >‹</ElButton
         >
         <ElButton size="small" :disabled="!month" @click="goToday"
           >今天</ElButton
         >
-        <ElButton size="small" :disabled="!month" @click="moveMonth(1)"
-          >下月</ElButton
+        <ElButton size="small" class="month-arrow" aria-label="下月" title="下月" :disabled="!month" @click="moveMonth(1)"
+          >›</ElButton
         >
       </div>
     </div>
@@ -224,7 +216,7 @@ function goToday() {
         >{{ day }}</span
       >
     </div>
-    <div class="calendar-grid" role="grid">
+    <div class="calendar-grid" role="group" aria-label="选择考勤日期">
       <button
         v-for="item in cells"
         :key="item.key"
@@ -241,26 +233,32 @@ function goToday() {
         }"
         :disabled="!item.currentMonth || !inRange(item.workDate)"
         :title="cellTitle(item.workDate)"
+        :aria-label="cellTitle(item.workDate)"
+        :aria-pressed="item.workDate === selectedDate"
+        :aria-current="item.workDate === today ? 'date' : undefined"
         @click="emit('select', item.workDate)"
       >
-        <span class="calendar-day">{{ item.day }}</span>
+        <span class="calendar-day-line">
+          <span class="calendar-day">{{ item.day }}</span>
+          <span class="calendar-markers" aria-hidden="true">
+            <i v-if="summaryFor(item.workDate)?.openCount" class="calendar-dot is-open" />
+          </span>
+        </span>
         <template v-if="item.currentMonth && summaryFor(item.workDate)">
+          <div v-if="!hasEmployee" class="calendar-metrics">
+            <span class="calendar-metric"><span>应签</span><strong>{{ expectedFor(summaryFor(item.workDate)!) }}</strong></span>
+            <span class="calendar-metric"><span>实签</span><strong>{{ summaryFor(item.workDate)!.checkedInCount }}</strong></span>
+            <span class="calendar-metric" :class="{ 'is-late': summaryFor(item.workDate)!.lateCount > 0 }"><span>迟到</span><strong>{{ summaryFor(item.workDate)!.lateCount }}</strong></span>
+          </div>
+          <template v-else>
           <span
             class="calendar-primary"
             :class="{ warning: cellPrimaryWarning(item.workDate) }"
             >{{ cellPrimary(item.workDate) }}</span
           >
-          <span
-            v-if="cellSecondary(item.workDate)"
-            class="calendar-secondary"
-            >{{ cellSecondary(item.workDate) }}</span
-          >
-          <span
-            v-if="cellTertiary(item.workDate)"
-            class="calendar-tertiary"
-            :class="{ warning: cellTertiaryWarning(item.workDate) }"
-            >{{ cellTertiary(item.workDate) }}</span
-          >
+          <span class="calendar-secondary">{{ cellSecondary(item.workDate) }}</span>
+          <span v-if="cellTertiary(item.workDate)" class="calendar-tertiary" :class="{ warning: summaryFor(item.workDate)?.lateCount }">{{ cellTertiary(item.workDate) }}</span>
+          </template>
         </template>
       </button>
     </div>
@@ -269,7 +267,7 @@ function goToday() {
 
 <style scoped>
 .attendance-calendar {
-  padding: 10px;
+  padding: 8px;
   background: var(--el-bg-color);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 10px;
@@ -287,23 +285,20 @@ function goToday() {
   gap: 6px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .calendar-head strong {
   font-size: 14px;
 }
-
-.calendar-subtitle {
-  margin-left: 6px;
-  color: var(--el-text-color-secondary);
-  font-size: 11px;
-}
+.calendar-title { display: flex; align-items: center; gap: 8px; }
 
 .calendar-nav {
   display: flex;
   gap: 4px;
 }
+.calendar-nav .el-button + .el-button { margin-left: 0; }
+.calendar-nav .month-arrow { width: 24px; padding: 0; font-size: 20px; }
 
 .calendar-weekdays,
 .calendar-grid {
@@ -312,41 +307,49 @@ function goToday() {
 }
 
 .calendar-weekdays span {
-  padding: 5px 0;
+  padding: 3px 0;
   color: var(--el-text-color-secondary);
   font-size: 11px;
   text-align: center;
 }
 
 .calendar-weekdays .weekend {
-  color: var(--el-color-danger);
+  color: var(--el-text-color-secondary);
 }
 
 .calendar-grid {
-  gap: 3px;
+  grid-auto-rows: minmax(56px, 1fr);
+  border-top: 1px solid var(--el-border-color-extra-light);
+  border-left: 1px solid var(--el-border-color-extra-light);
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .calendar-cell {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  min-height: 80px;
-  padding: 4px;
+  gap: 0;
+  min-height: 56px;
+  min-width: 0;
+  padding: 2px 5px;
   overflow: hidden;
   color: var(--el-text-color-primary);
   font: inherit;
+  line-height: 14px;
   text-align: left;
   cursor: pointer;
   background: transparent;
-  border: 1px solid var(--el-border-color-extra-light);
-  border-radius: 8px;
+  border: 0;
+  border-right: 1px solid var(--el-border-color-extra-light);
+  border-bottom: 1px solid var(--el-border-color-extra-light);
+  border-radius: 0;
   transition:
     background-color 0.2s,
     border-color 0.2s;
 }
 
 .calendar-cell:hover:not(:disabled) {
-  border-color: var(--el-color-primary-light-5);
+  background: var(--el-fill-color-light);
 }
 
 .calendar-cell.outside {
@@ -360,49 +363,54 @@ function goToday() {
 }
 
 .calendar-cell.weekend .calendar-day {
-  color: var(--el-color-danger);
+  color: var(--el-text-color-secondary);
 }
 
-.calendar-cell.today {
-  border-color: var(--el-color-primary);
-  box-shadow: inset 0 0 0 1px var(--el-color-primary);
+.calendar-cell.today .calendar-day {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-8);
+  border-radius: 4px;
 }
 
 .calendar-cell.selected {
   background: var(--el-color-primary-light-9);
+  box-shadow: inset 0 0 0 1px var(--el-color-primary-light-5);
 }
-
-.calendar-cell.has-record {
-  background: var(--el-color-success-light-9);
-  border-color: var(--el-color-success-light-7);
-}
-
-.calendar-cell.has-open {
-  background: var(--el-color-warning-light-9);
-  border-color: var(--el-color-warning-light-7);
-}
-
-.calendar-cell.selected.has-record,
-.calendar-cell.selected.has-open {
-  background: var(--el-color-primary-light-8);
+.calendar-cell.selected .calendar-day {
+  color: var(--el-color-white);
+  background: var(--el-color-primary);
+  border-radius: 4px;
 }
 
 .calendar-day {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 18px;
+  line-height: 14px;
   font-size: 12px;
   font-weight: 600;
 }
+.calendar-day-line { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.calendar-markers { display: flex; gap: 3px; }
+.calendar-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.calendar-dot.is-open { background: var(--el-color-warning); }
+.calendar-legend { display: inline-flex; align-items: center; gap: 4px; color: var(--el-text-color-secondary); font-size: 10px; white-space: nowrap; }
+.calendar-metrics { display: grid; width: 100%; }
+.calendar-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; line-height: 12px; }
+.calendar-metric > span { flex-shrink: 0; font-size: 10px; color: var(--el-text-color-secondary); }
+.calendar-metric > strong { font-size: 11px; font-weight: 500; color: var(--el-text-color-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.calendar-metric.is-late > strong { color: var(--el-color-danger); font-weight: 600; }
 
 .calendar-primary,
 .calendar-secondary,
 .calendar-tertiary {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 14px;
 }
 
 .calendar-primary {
-  color: var(--el-color-success);
-  font-size: 10px;
+  color: var(--el-text-color-primary);
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -416,12 +424,12 @@ function goToday() {
 
 .calendar-secondary {
   color: var(--el-text-color-secondary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .calendar-tertiary {
   color: var(--el-text-color-secondary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .calendar-tertiary.warning {
@@ -433,15 +441,5 @@ function goToday() {
     padding: 8px;
   }
 
-  .calendar-cell {
-    min-height: 68px;
-    padding: 4px;
-  }
-
-  .calendar-primary,
-  .calendar-secondary,
-  .calendar-tertiary {
-    font-size: 9px;
-  }
 }
 </style>

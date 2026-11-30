@@ -1,0 +1,14 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const path='apps/rbac-server/relational/schema.json',schema=JSON.parse(readFileSync(path));
+if(schema.version!==9)throw Error('Expected schema v9');
+const delta={fromVersion:9,fromFingerprint:schema.fingerprint,toVersion:10};
+const release=schema.tables.find(t=>t.name==='biz_releases');
+release.fields=release.fields.filter(f=>f.name!=='defectIds');
+release.children.push({name:'defectIds',table:'biz_releases_defect_ids',kind:'array'});
+schema.tables.push({name:'biz_releases_defect_ids',path:'biz_releases.defectIds',parent:'biz_releases',collection:'array',fields:[{name:'value',column:'item_id',kind:'string',sql:'BIGINT UNSIGNED'}],children:[]});
+schema.version=10;delete schema.fingerprint;schema.fingerprint=createHash('sha256').update(JSON.stringify(schema)).digest('hex');delta.toFingerprint=schema.fingerprint;
+writeFileSync(path,JSON.stringify(schema,null,2)+'\n');
+writeFileSync('apps/rbac-server/relational/release-defects-v10.json',JSON.stringify(delta,null,2)+'\n');
+const commentsPath='apps/rbac-server/relational/table-comments.json',comments=JSON.parse(readFileSync(commentsPath));
+comments.biz_releases_defect_ids='版本发布关联缺陷明细';writeFileSync(commentsPath,JSON.stringify(comments,null,2)+'\n');

@@ -1,13 +1,12 @@
 <script lang="ts" setup>
+import { bt, businessLocale } from '#/locales/business';
 import type { NotificationItem } from '@vben/layouts';
 
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { AuthenticationLoginExpiredModal } from '@vben/common-ui';
-import { VBEN_DOC_URL, VBEN_GITHUB_URL } from '@vben/constants';
 import { useWatermark } from '@vben/hooks';
-import { BookOpenText, CircleHelp, SvgGithubIcon } from '@vben/icons';
 import {
   BasicLayout,
   LockScreen,
@@ -16,112 +15,93 @@ import {
 } from '@vben/layouts';
 import { preferences, usePreferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
-import { openWindow } from '@vben/utils';
 
-import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 import LoginForm from '#/views/_core/authentication/login.vue';
 import AttendanceClock from './attendance-clock.vue';
+import ChangePassword from './change-password.vue';
+const changePassword = ref<InstanceType<typeof ChangePassword>>();
+import { requestClient } from '#/api/request';
+import TrainingMaterials from '#/views/oa/TrainingMaterials.vue';
+import { ElButton, ElDialog, ElNotification, ElTag } from 'element-plus';
 
-const notifications = ref<NotificationItem[]>([
-  {
-    id: 1,
-    avatar: 'https://avatar.vercel.sh/vercel.svg?text=VB',
-    date: '3小时前',
-    isRead: true,
-    message: '描述信息描述信息描述信息',
-    title: '收到了 14 份新周报',
-  },
-  {
-    id: 2,
-    avatar: 'https://avatar.vercel.sh/1',
-    date: '刚刚',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '朱偏右 回复了你',
-  },
-  {
-    id: 3,
-    avatar: 'https://avatar.vercel.sh/1',
-    date: '2024-01-01',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '曲丽丽 评论了你',
-  },
-  {
-    id: 4,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '代办提醒',
-  },
-  {
-    id: 5,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '跳转Workspace示例',
-    link: '/workspace',
-  },
-  {
-    id: 6,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '跳转外部链接示例',
-    link: 'https://doc.vben.pro',
-  },
-]);
+const notifications = ref<NotificationItem[]>([]);
+const noticeDetail = ref<{ id: string; title: string; message: string; acknowledgementRequired?: boolean; acknowledgedAt?: string; documentEdition?: string; attachments: { id: string; name: string; size: number; mimeType: string }[] }>();
+const acknowledging=ref(false);
+async function acknowledgeNotice() {
+  if(!noticeDetail.value||acknowledging.value)return;
+  acknowledging.value=true;
+  try {const result=await requestClient.post<{acknowledgedAt:string}>(`/notifications/${encodeURIComponent(noticeDetail.value.id)}/acknowledge`,{});noticeDetail.value.acknowledgedAt=result.acknowledgedAt;}finally{acknowledging.value=false;}
+}
+const noticeDetailOpen = ref(false);
+let notificationTimer: ReturnType<typeof setInterval> | undefined;
+let noticesLoaded = false;
+let fetchingNotices = false;
+async function refreshNotifications() {
+  if (fetchingNotices || !accessStore.accessToken || accessStore.loginExpired)
+    return;
+  fetchingNotices = true;
+  const requestToken = accessStore.accessToken;
+  try {
+    const { items } = await requestClient.get<{ items: Record<string, any>[] }>(
+      '/notifications',
+    );
+    if (requestToken !== accessStore.accessToken) return;
+    const known = new Set(notifications.value.map((item) => item.id));
+    notifications.value = items.map((item) => ({
+      ...item,
+      id: item.id,
+      title: item.title,
+      message: item.endAt ? `${item.message} 截止：${new Date(item.endAt).toLocaleString('zh-CN', { hour12: false })}` : item.message,
+      avatar: preferences.app.defaultAvatar,
+      date: new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false }),
+    }));
+    if (noticesLoaded)
+      for (const item of notifications.value
+        .filter((item) => !item.isRead && !known.has(item.id))
+        .slice(0, 3)) {
+        ElNotification({
+          title: item.title,
+          message: item.message,
+          type: 'info',
+          onClick: () => handleClick(item),
+        });
+      }
+    noticesLoaded = true;
+  } catch {
+    /* A later poll retries transient failures. */
+  } finally {
+    fetchingNotices = false;
+  }
+}
+onMounted(() => {
+  void refreshNotifications();
+  notificationTimer = setInterval(() => void refreshNotifications(), 15_000);
+});
+onBeforeUnmount(() => clearInterval(notificationTimer));
 
 const router = useRouter();
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const accessStore = useAccessStore();
+watch(
+  () => accessStore.accessToken,
+  () => {
+    notifications.value = [];
+    noticeDetail.value = undefined;
+    noticeDetailOpen.value = false;
+    noticesLoaded = false;
+    ElNotification.closeAll();
+    void refreshNotifications();
+  },
+);
 const { destroyWatermark, updateWatermark } = useWatermark();
 const { isDark } = usePreferences();
 const showDot = computed(() =>
   notifications.value.some((item) => !item.isRead),
 );
 
-const menus = computed(() => [
-  {
-    handler: () => {
-      router.push({ name: 'Profile' });
-    },
-    icon: 'lucide:user',
-    text: $t('page.auth.profile'),
-  },
-  {
-    handler: () => {
-      openWindow(VBEN_DOC_URL, {
-        target: '_blank',
-      });
-    },
-    icon: BookOpenText,
-    text: $t('ui.widgets.document'),
-  },
-  {
-    handler: () => {
-      openWindow(VBEN_GITHUB_URL, {
-        target: '_blank',
-      });
-    },
-    icon: SvgGithubIcon,
-    text: 'GitHub',
-  },
-  {
-    handler: () => {
-      openWindow(`${VBEN_GITHUB_URL}/issues`, {
-        target: '_blank',
-      });
-    },
-    icon: CircleHelp,
-    text: $t('ui.widgets.qa'),
-  },
-]);
+const menus = computed(() => [{ handler: () => changePassword.value?.show(), icon: 'lucide:key-round', text: '修改密码' }]);
 
 const avatar = computed(() => {
   return userStore.userInfo?.avatar ?? preferences.app.defaultAvatar;
@@ -131,28 +111,32 @@ async function handleLogout() {
   await authStore.logout(false);
 }
 
-function handleNoticeClear() {
-  notifications.value = [];
-}
-
-function markRead(id: number | string) {
-  const item = notifications.value.find((item) => item.id === id);
-  if (item) {
-    item.isRead = true;
+async function updateNotice(operation: string, id?: number | string) {
+  try {
+    await requestClient.put('/notifications', { operation, id });
+    await refreshNotifications();
+  } catch {
+    /* Request client displays failures. */
   }
 }
+const handleNoticeClear = () => updateNotice('clear');
+const markRead = (id: number | string) => updateNotice('read', id);
+const remove = (id: number | string) => updateNotice('remove', id);
+const handleMakeAll = () => updateNotice('read-all');
+const viewAll = () => router.push('/oa/my-training-exams');
 
-function remove(id: number | string) {
-  notifications.value = notifications.value.filter((item) => item.id !== id);
-}
-
-function handleMakeAll() {
-  notifications.value.forEach((item) => (item.isRead = true));
-}
-
-const viewAll = () => {};
-
-const handleClick = (item: NotificationItem) => {
+const handleClick = async (item: NotificationItem) => {
+  await markRead(item.id);
+  if ((item as NotificationItem & { noticeId?: string }).noticeId) {
+    const requestToken = accessStore.accessToken;
+    try {
+      const detail = await requestClient.get<NonNullable<typeof noticeDetail.value>>('/notifications/' + encodeURIComponent(String(item.id)));
+      if (requestToken !== accessStore.accessToken) return;
+      noticeDetail.value = detail;
+      noticeDetailOpen.value = true;
+    } catch { /* Request client reports failures. */ }
+    return;
+  }
   // 如果通知项有链接，点击时跳转
   if (item.link) {
     navigateTo(item.link, item.query, item.state);
@@ -229,8 +213,7 @@ watch(
         :avatar
         :menus
         :text="userStore.userInfo?.realName"
-        description="ann.vben@gmail.com"
-        tag-text="Pro"
+        :description="userStore.userInfo?.username || ''"
         @clear-preferences-and-logout="handleLogout"
         @logout="handleLogout"
       />
@@ -248,6 +231,7 @@ watch(
       />
     </template>
     <template #header-right>
+      <ChangePassword ref="changePassword" />
       <AttendanceClock />
     </template>
     <template #extra>
@@ -262,4 +246,12 @@ watch(
       <LockScreen :avatar @to-login="handleLogout" />
     </template>
   </BasicLayout>
+  <ElDialog v-model="noticeDetailOpen" :title="noticeDetail?.title || bt('通知详情')" width="min(760px, 94vw)" top="6vh" destroy-on-close>
+    <div v-if="noticeDetail" style="max-height: 65vh; overflow: auto">
+      <p style="white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px">{{ noticeDetail.message }}</p>
+      <p v-if="noticeDetail.documentEdition" style="margin-bottom:12px"><ElTag>{{ bt('制度版本') }} {{ noticeDetail.documentEdition }}</ElTag></p>
+      <TrainingMaterials v-if="noticeDetail.attachments.length" :key="noticeDetail.id" :initial="noticeDetail.attachments" :editable="false" :busy="false" :title="bt('通知附件')" :download-base="'/notifications/' + encodeURIComponent(noticeDetail.id) + '/attachments'" />
+    </div>
+    <template #footer><ElTag v-if="noticeDetail?.acknowledgedAt" type="success">{{ bt('已签收') }} · {{ new Date(noticeDetail.acknowledgedAt).toLocaleString(businessLocale) }}</ElTag><ElButton v-else-if="noticeDetail?.acknowledgementRequired" type="primary" :loading="acknowledging" @click="acknowledgeNotice">{{ bt('我已阅读并确认签收') }}</ElButton><ElButton @click="noticeDetailOpen=false">{{ bt('关闭') }}</ElButton></template>
+  </ElDialog>
 </template>

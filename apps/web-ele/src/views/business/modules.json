@@ -3,7 +3,7 @@
     "key": "opportunities",
     "type": "biz_opportunities",
     "area": "sales",
-    "title": "商机与跟进",
+    "title": "商机管理",
     "description": "登记商机、记录跟进，推进至赢单或关闭。",
     "flow": "opportunity",
     "fields": [
@@ -18,6 +18,53 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "stage",
+        "label": "销售阶段",
+        "kind": "select",
+        "options": [
+          "需求确认",
+          "方案沟通",
+          "报价",
+          "商务谈判"
+        ]
+      },
+      {
+        "key": "assigneeId",
+        "label": "主负责人",
+        "kind": "member"
+      },
+      {
+        "key": "winProbability",
+        "label": "预计赢单概率（%）",
+        "kind": "percent"
+      },
+      {
+        "key": "competitor",
+        "label": "竞争情况",
+        "kind": "text"
+      },
+      {
+        "key": "decisionProcess",
+        "label": "客户决策流程",
+        "kind": "textarea"
+      },
+      {
+        "key": "nextFollowUpDate",
+        "label": "下次跟进日期",
+        "kind": "date"
+      },
+      {
+        "key": "lostReason",
+        "label": "输单原因",
+        "kind": "textarea"
+      },
+      {
+        "key": "followups",
+        "label": "跟进记录",
+        "kind": "followups",
+        "readonly": true
       },
       {
         "key": "customerId",
@@ -42,7 +89,11 @@
         "key": "priority",
         "label": "优先级",
         "kind": "select",
-        "options": ["普通", "重要", "紧急"],
+        "options": [
+          "普通",
+          "重要",
+          "紧急"
+        ],
         "required": true
       },
       {
@@ -59,6 +110,25 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      },
+      {
+        "key": "leadId",
+        "label": "来源线索",
+        "kind": "relation",
+        "target": "leads",
+        "readonly": true
       }
     ]
   },
@@ -103,6 +173,12 @@
         "required": true
       },
       {
+        "key": "amount",
+        "label": "含税总金额",
+        "kind": "money",
+        "readonly": true
+      },
+      {
         "key": "items",
         "label": "费用 / 商品明细",
         "kind": "items",
@@ -117,6 +193,42 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      },
+      {
+        "key": "previousQuoteId",
+        "label": "上一版报价",
+        "kind": "relation",
+        "target": "quotes",
+        "required": false
+      },
+      {
+        "key": "seriesId",
+        "label": "报价系列",
+        "kind": "text",
+        "readonly": true
+      },
+      {
+        "key": "revisionNo",
+        "label": "报价版次",
+        "kind": "number",
+        "readonly": true
       }
     ]
   },
@@ -126,7 +238,7 @@
     "area": "sales",
     "title": "销售合同",
     "description": "登记合同编号、客户与金额，审核后跟踪履行。",
-    "flow": "approval",
+    "flow": "contract",
     "fields": [
       {
         "key": "name",
@@ -139,6 +251,28 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "paymentSummary",
+        "label": "付款计划及财务结果",
+        "kind": "snapshot",
+        "readonly": true
+      },
+      {
+        "key": "opportunityId",
+        "label": "商机",
+        "kind": "relation",
+        "target": "opportunities"
+      },
+      {
+        "key": "scope",
+        "label": "履约与交付范围",
+        "kind": "textarea"
+      },
+      {
+        "key": "signedDate",
+        "label": "客户签署日期",
+        "kind": "date"
       },
       {
         "key": "code",
@@ -192,6 +326,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -214,6 +365,76 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "installmentType",
+        "label": "款项类型",
+        "kind": "select",
+        "options": [
+          "预付款",
+          "进度款",
+          "验收款",
+          "质保金",
+          "其他"
+        ]
+      },
+      {
+        "key": "conditionType",
+        "label": "付款条件",
+        "kind": "select",
+        "options": [
+          "合同生效",
+          "里程碑完成",
+          "客户验收通过",
+          "约定日期",
+          "其他约定"
+        ]
+      },
+      {
+        "key": "conditionDate",
+        "label": "条件满足日期",
+        "kind": "date"
+      },
+      {
+        "key": "conditionText",
+        "label": "其他约定条件",
+        "kind": "textarea"
+      },
+      {
+        "key": "projectId",
+        "label": "关联项目",
+        "kind": "relation",
+        "target": "project"
+      },
+      {
+        "key": "milestoneId",
+        "label": "关联里程碑",
+        "kind": "relation",
+        "target": "milestones"
+      },
+      {
+        "key": "acceptanceId",
+        "label": "关联客户验收",
+        "kind": "relation",
+        "target": "acceptances"
+      },
+      {
+        "key": "conditionConfirmation",
+        "label": "条件确认记录",
+        "kind": "snapshot",
+        "readonly": true
+      },
+      {
+        "key": "reminderHistory",
+        "label": "催收记录",
+        "kind": "reminders",
+        "readonly": true
+      },
+      {
+        "key": "settlementSummary",
+        "label": "财务回款结果",
+        "kind": "snapshot",
+        "readonly": true
       },
       {
         "key": "contractId",
@@ -249,6 +470,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -273,6 +511,28 @@
         "required": true
       },
       {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": false
+      },
+      {
+        "key": "requirementType",
+        "label": "需求类型",
+        "kind": "select",
+        "options": [
+          "通用产品需求",
+          "客户项目需求"
+        ]
+      },
+      {
+        "key": "projectId",
+        "label": "客户项目",
+        "kind": "relation",
+        "target": "project"
+      },
+      {
         "key": "source",
         "label": "需求来源",
         "kind": "text",
@@ -288,7 +548,11 @@
         "key": "priority",
         "label": "优先级",
         "kind": "select",
-        "options": ["普通", "重要", "紧急"],
+        "options": [
+          "普通",
+          "重要",
+          "紧急"
+        ],
         "required": true
       },
       {
@@ -311,6 +575,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -329,10 +610,74 @@
         "required": true
       },
       {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
         "key": "deptId",
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "iterationId",
+        "label": "所属迭代",
+        "kind": "relation",
+        "target": "iterations",
+        "required": false
+      },
+      {
+        "key": "designId",
+        "label": "技术设计",
+        "kind": "relation",
+        "target": "techdesigns",
+        "required": false
+      },
+      {
+        "key": "dependsOnId",
+        "label": "前置任务",
+        "kind": "relation",
+        "target": "tasks",
+        "required": false
+      },
+      {
+        "key": "releaseId",
+        "label": "目标版本",
+        "kind": "relation",
+        "target": "releases"
+      },
+      {
+        "key": "milestoneId",
+        "label": "交付里程碑",
+        "kind": "relation",
+        "target": "milestones"
+      },
+      {
+        "key": "startDate",
+        "label": "计划开始日期",
+        "kind": "date"
+      },
+      {
+        "key": "estimatedHours",
+        "label": "预计工时",
+        "kind": "hours"
+      },
+      {
+        "key": "actualHours",
+        "label": "实际工时",
+        "kind": "hours"
+      },
+      {
+        "key": "progress",
+        "label": "完成进度 (%)",
+        "kind": "percent"
+      },
+      {
+        "key": "blockedReason",
+        "label": "阻塞原因",
+        "kind": "textarea"
       },
       {
         "key": "requirementId",
@@ -368,6 +713,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -375,7 +737,7 @@
     "key": "defects",
     "type": "biz_defects",
     "area": "research",
-    "title": "测试与缺陷",
+    "title": "缺陷与回归",
     "description": "登记复现步骤，跟踪修复与回归结果。",
     "flow": "defect",
     "fields": [
@@ -386,10 +748,60 @@
         "required": true
       },
       {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
         "key": "deptId",
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "客户项目",
+        "kind": "relation",
+        "target": "project"
+      },
+      {
+        "key": "foundReleaseId",
+        "label": "发现版本",
+        "kind": "relation",
+        "target": "releases"
+      },
+      {
+        "key": "fixReleaseId",
+        "label": "修复版本",
+        "kind": "relation",
+        "target": "releases"
+      },
+      {
+        "key": "testRunId",
+        "label": "关联测试执行",
+        "kind": "relation",
+        "target": "testruns"
+      },
+      {
+        "key": "environment",
+        "label": "复现环境",
+        "kind": "textarea"
+      },
+      {
+        "key": "actualResult",
+        "label": "实际结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "regressionResult",
+        "label": "回归结果",
+        "kind": "select",
+        "options": [
+          "待回归",
+          "通过",
+          "失败"
+        ]
       },
       {
         "key": "taskId",
@@ -402,7 +814,11 @@
         "key": "severity",
         "label": "严重程度",
         "kind": "select",
-        "options": ["一般", "严重", "阻塞"],
+        "options": [
+          "一般",
+          "严重",
+          "阻塞"
+        ],
         "required": true
       },
       {
@@ -431,6 +847,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -440,7 +873,7 @@
     "area": "research",
     "title": "版本发布",
     "description": "维护发布版本、发布清单、回退方案与上线记录。",
-    "flow": "approval",
+    "flow": "release",
     "fields": [
       {
         "key": "name",
@@ -449,10 +882,57 @@
         "required": true
       },
       {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
         "key": "deptId",
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "deploymentId",
+        "label": "部署记录",
+        "kind": "relation",
+        "target": "deployments",
+        "required": false
+      },
+      {
+        "key": "requirementIds",
+        "label": "包含需求",
+        "kind": "relations",
+        "target": "requirements"
+      },
+      {
+        "key": "defectIds",
+        "label": "关联缺陷",
+        "kind": "relations",
+        "target": "defects"
+      },
+      {
+        "key": "deploymentRecord",
+        "label": "部署记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "verification",
+        "label": "上线验证结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "publishedAt",
+        "label": "正式上线时间",
+        "kind": "text",
+        "readonly": true
+      },
+      {
+        "key": "projectId",
+        "label": "客户项目",
+        "kind": "relation",
+        "target": "project"
       },
       {
         "key": "code",
@@ -492,6 +972,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -514,6 +1011,16 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "计划开始日期",
+        "kind": "date"
+      },
+      {
+        "key": "blockedReason",
+        "label": "阻塞原因",
+        "kind": "textarea"
       },
       {
         "key": "projectId",
@@ -540,6 +1047,27 @@
         "kind": "members"
       },
       {
+        "key": "dependsOnId",
+        "label": "前置里程碑",
+        "kind": "relation",
+        "target": "milestones"
+      },
+      {
+        "key": "actualStart",
+        "label": "实际开始日期",
+        "kind": "date"
+      },
+      {
+        "key": "actualEnd",
+        "label": "实际完成日期",
+        "kind": "date"
+      },
+      {
+        "key": "delayReason",
+        "label": "延期原因",
+        "kind": "textarea"
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -548,6 +1076,150 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "deliverytasks",
+    "type": "biz_deliverytasks",
+    "area": "delivery",
+    "title": "交付任务",
+    "description": "按项目里程碑分派交付任务，记录进度、工时与阻塞。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "任务名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "milestoneId",
+        "label": "里程碑",
+        "kind": "relation",
+        "target": "milestones",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "计划开始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划完成日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "deliverables",
+        "label": "交付要求",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "progress",
+        "label": "完成进度 (%)",
+        "kind": "percent"
+      },
+      {
+        "key": "estimatedHours",
+        "label": "预计工时",
+        "kind": "hours"
+      },
+      {
+        "key": "actualHours",
+        "label": "实际工时",
+        "kind": "hours"
+      },
+      {
+        "key": "blockedReason",
+        "label": "阻塞原因",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "dependsOnId",
+        "label": "前置任务",
+        "kind": "relation",
+        "target": "deliverytasks"
+      },
+      {
+        "key": "actualStart",
+        "label": "实际开始日期",
+        "kind": "date"
+      },
+      {
+        "key": "actualEnd",
+        "label": "实际完成日期",
+        "kind": "date"
+      },
+      {
+        "key": "delayReason",
+        "label": "延期原因",
+        "kind": "textarea"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "交付材料",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -557,7 +1229,7 @@
     "area": "delivery",
     "title": "风险管理",
     "description": "记录风险、影响与应对措施，追踪处理闭环。",
-    "flow": "task",
+    "flow": "deliveryrisk",
     "fields": [
       {
         "key": "name",
@@ -582,7 +1254,11 @@
         "key": "severity",
         "label": "风险等级",
         "kind": "select",
-        "options": ["低", "中", "高"],
+        "options": [
+          "低",
+          "中",
+          "高"
+        ],
         "required": true
       },
       {
@@ -603,6 +1279,36 @@
         "kind": "members"
       },
       {
+        "key": "probability",
+        "label": "发生概率",
+        "kind": "select",
+        "options": [
+          "低",
+          "中",
+          "高"
+        ]
+      },
+      {
+        "key": "impact",
+        "label": "影响范围与损失评估",
+        "kind": "textarea"
+      },
+      {
+        "key": "trigger",
+        "label": "触发条件",
+        "kind": "textarea"
+      },
+      {
+        "key": "escalation",
+        "label": "升级处置与沟通记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "closureEvidence",
+        "label": "关闭依据",
+        "kind": "textarea"
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -611,6 +1317,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -620,7 +1343,7 @@
     "area": "delivery",
     "title": "变更管理",
     "description": "评估范围、工期及费用变化，审批后执行。",
-    "flow": "approval",
+    "flow": "change",
     "fields": [
       {
         "key": "name",
@@ -633,6 +1356,33 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "scopeAfter",
+        "label": "变更后交付范围",
+        "kind": "textarea"
+      },
+      {
+        "key": "customerConfirmation",
+        "label": "客户确认人及意见",
+        "kind": "textarea"
+      },
+      {
+        "key": "confirmedDate",
+        "label": "客户确认日期",
+        "kind": "date"
+      },
+      {
+        "key": "baseline",
+        "label": "变更前基线",
+        "kind": "snapshot",
+        "readonly": true
+      },
+      {
+        "key": "appliedPlan",
+        "label": "执行后计划",
+        "kind": "snapshot",
+        "readonly": true
       },
       {
         "key": "projectId",
@@ -649,8 +1399,8 @@
       },
       {
         "key": "amount",
-        "label": "新增费用",
-        "kind": "money",
+        "label": "项目预算变化（可增减）",
+        "kind": "signedmoney",
         "required": true
       },
       {
@@ -665,6 +1415,49 @@
         "kind": "members"
       },
       {
+        "key": "milestoneIds",
+        "label": "受影响里程碑",
+        "kind": "relations",
+        "target": "milestones"
+      },
+      {
+        "key": "taskIds",
+        "label": "受影响交付任务",
+        "kind": "relations",
+        "target": "deliverytasks"
+      },
+      {
+        "key": "researchTaskIds",
+        "label": "受影响研发任务",
+        "kind": "relations",
+        "target": "tasks"
+      },
+      {
+        "key": "planAdjustment",
+        "label": "关联计划调整方案",
+        "kind": "textarea"
+      },
+      {
+        "key": "contractImpact",
+        "label": "是否涉及合同调整",
+        "kind": "select",
+        "options": [
+          "不涉及",
+          "涉及"
+        ]
+      },
+      {
+        "key": "contractAmendmentId",
+        "label": "合同调整单",
+        "kind": "relation",
+        "target": "contractamendments"
+      },
+      {
+        "key": "executionEvidence",
+        "label": "计划同步与执行核查记录",
+        "kind": "textarea"
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -673,6 +1466,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -682,7 +1492,7 @@
     "area": "delivery",
     "title": "交付与验收",
     "description": "登记交付清单、验收标准和客户确认依据。",
-    "flow": "approval",
+    "flow": "acceptance",
     "fields": [
       {
         "key": "name",
@@ -695,6 +1505,28 @@
         "label": "所属部门",
         "kind": "department",
         "required": true
+      },
+      {
+        "key": "milestoneId",
+        "label": "验收里程碑",
+        "kind": "relation",
+        "target": "milestones"
+      },
+      {
+        "key": "acceptanceItems",
+        "label": "逐项验收结果",
+        "kind": "acceptanceItems"
+      },
+      {
+        "key": "confirmedDate",
+        "label": "客户确认日期",
+        "kind": "date"
+      },
+      {
+        "key": "acceptanceRounds",
+        "label": "历次验收结果",
+        "kind": "snapshots",
+        "readonly": true
       },
       {
         "key": "projectId",
@@ -741,6 +1573,23 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   },
@@ -768,7 +1617,13 @@
         "key": "category",
         "label": "费用类别",
         "kind": "select",
-        "options": ["差旅", "交通", "办公", "招待", "其他"],
+        "options": [
+          "差旅",
+          "交通",
+          "办公",
+          "招待",
+          "其他"
+        ],
         "required": true
       },
       {
@@ -825,7 +1680,10 @@
         "key": "direction",
         "label": "收支方向",
         "kind": "select",
-        "options": ["收款", "付款"],
+        "options": [
+          "收款",
+          "付款"
+        ],
         "required": true
       },
       {
@@ -857,6 +1715,13 @@
         "key": "reference",
         "label": "结算凭证号",
         "kind": "text",
+        "required": false
+      },
+      {
+        "key": "purchaseId",
+        "label": "行政采购单",
+        "kind": "relation",
+        "target": "purchases",
         "required": false
       },
       {
@@ -920,7 +1785,10 @@
         "key": "category",
         "label": "发票类型",
         "kind": "select",
-        "options": ["增值税专用发票", "增值税普通发票"],
+        "options": [
+          "增值税专用发票",
+          "增值税普通发票"
+        ],
         "required": true
       },
       {
@@ -989,7 +1857,13 @@
         "key": "category",
         "label": "费用类别",
         "kind": "select",
-        "options": ["差旅", "交通", "办公", "招待", "其他"],
+        "options": [
+          "差旅",
+          "交通",
+          "办公",
+          "招待",
+          "其他"
+        ],
         "required": true
       },
       {
@@ -1009,7 +1883,7 @@
     "type": "biz_purchases",
     "area": "office",
     "title": "采购管理",
-    "description": "登记采购明细、供应商和到货验收记录。",
+    "description": "提交采购需求和询价依据，审批后分批验收入库，并关联财务付款。",
     "flow": "purchase",
     "fields": [
       {
@@ -1028,7 +1902,8 @@
         "key": "supplier",
         "label": "供应商",
         "kind": "text",
-        "required": true
+        "required": false,
+        "readonly": true
       },
       {
         "key": "dueDate",
@@ -1049,6 +1924,41 @@
         "required": false
       },
       {
+        "key": "supplierId",
+        "label": "供应商档案",
+        "kind": "relation",
+        "target": "suppliers",
+        "required": false
+      },
+      {
+        "key": "stage",
+        "label": "采购阶段",
+        "kind": "select",
+        "options": [
+          "需求申请",
+          "询价比选",
+          "确认下单"
+        ],
+        "required": true
+      },
+      {
+        "key": "comparison",
+        "label": "询价与选型依据",
+        "kind": "textarea"
+      },
+      {
+        "key": "buyerId",
+        "label": "采购经办人",
+        "kind": "member",
+        "required": false
+      },
+      {
+        "key": "reviewerId",
+        "label": "审批人",
+        "kind": "member",
+        "required": false
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -1065,7 +1975,7 @@
     "type": "biz_assets",
     "area": "office",
     "title": "资产管理",
-    "description": "登记资产，办理领用、归还与报废。",
+    "description": "管理资产卡片、使用人、领用归还、调拨、维修及盘点记录。",
     "flow": "asset",
     "fields": [
       {
@@ -1090,7 +2000,12 @@
         "key": "category",
         "label": "资产类别",
         "kind": "select",
-        "options": ["电脑", "办公设备", "家具", "其他"],
+        "options": [
+          "电脑",
+          "办公设备",
+          "家具",
+          "其他"
+        ],
         "required": true
       },
       {
@@ -1108,7 +2023,31 @@
       {
         "key": "memberIds",
         "label": "协作成员",
-        "kind": "members"
+        "kind": "members",
+        "readonly": true
+      },
+      {
+        "key": "custodianId",
+        "label": "资产保管人",
+        "kind": "member",
+        "required": false
+      },
+      {
+        "key": "holderId",
+        "label": "当前使用人",
+        "kind": "member",
+        "required": false,
+        "readonly": true
+      },
+      {
+        "key": "serialNumber",
+        "label": "设备序列号",
+        "kind": "text"
+      },
+      {
+        "key": "warrantyDate",
+        "label": "保修截止",
+        "kind": "date"
       },
       {
         "key": "notes",
@@ -1127,7 +2066,7 @@
     "type": "biz_seals",
     "area": "office",
     "title": "用印管理",
-    "description": "提交用印文件、用途和份数，审批后登记办理。",
+    "description": "关联实物印章和用印文件，审批后办理盖章、印章外借与归还。",
     "flow": "seal",
     "fields": [
       {
@@ -1152,7 +2091,12 @@
         "key": "category",
         "label": "印章类型",
         "kind": "select",
-        "options": ["公章", "合同章", "财务章", "其他"],
+        "options": [
+          "公章",
+          "合同章",
+          "财务章",
+          "其他"
+        ],
         "required": true
       },
       {
@@ -1174,6 +2118,24 @@
         "required": false
       },
       {
+        "key": "sealId",
+        "label": "实物印章",
+        "kind": "relation",
+        "target": "sealregister",
+        "required": false
+      },
+      {
+        "key": "reviewerId",
+        "label": "审批人",
+        "kind": "member",
+        "required": false
+      },
+      {
+        "key": "returnDate",
+        "label": "外借预计归还日",
+        "kind": "date"
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -1182,6 +2144,13 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "contractId",
+        "label": "来源行政合同",
+        "kind": "relation",
+        "target": "officecontracts",
+        "readonly": true
       }
     ]
   },
@@ -1190,7 +2159,7 @@
     "type": "biz_meetings",
     "area": "office",
     "title": "会议预约",
-    "description": "选择会议室与时段，自动校验预约冲突并管理参会人。",
+    "description": "选择启用会议室，校验容量、开放时段和预约冲突。",
     "flow": "meeting",
     "fields": [
       {
@@ -1209,8 +2178,13 @@
         "key": "room",
         "label": "会议室",
         "kind": "select",
-        "options": ["第一会议室", "第二会议室", "线上会议"],
-        "required": true
+        "options": [
+          "第一会议室",
+          "第二会议室",
+          "线上会议"
+        ],
+        "required": false,
+        "readonly": true
       },
       {
         "key": "startAt",
@@ -1230,6 +2204,19 @@
         "kind": "members"
       },
       {
+        "key": "roomId",
+        "label": "会议室资源",
+        "kind": "relation",
+        "target": "rooms",
+        "required": false
+      },
+      {
+        "key": "attendeeCount",
+        "label": "参会人数",
+        "kind": "number",
+        "required": true
+      },
+      {
         "key": "notes",
         "label": "说明 / 办理记录",
         "kind": "textarea"
@@ -1246,7 +2233,7 @@
     "type": "biz_services",
     "area": "office",
     "title": "办公服务",
-    "description": "提交办公用品、维修等服务申请，跟踪受理与完成。",
+    "description": "提交办公事项，由行政派单处理，申请人确认办理结果。",
     "flow": "task",
     "fields": [
       {
@@ -1265,13 +2252,3584 @@
         "key": "category",
         "label": "服务类别",
         "kind": "select",
-        "options": ["办公用品", "设备维修", "环境设施", "其他"],
+        "options": [
+          "办公用品",
+          "设备维修",
+          "环境设施",
+          "其他"
+        ],
         "required": true
       },
       {
         "key": "dueDate",
         "label": "期望完成日期",
         "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "priority",
+        "label": "紧急程度",
+        "kind": "select",
+        "options": [
+          "普通",
+          "紧急"
+        ],
+        "required": true
+      },
+      {
+        "key": "handlerId",
+        "label": "处理人",
+        "kind": "member",
+        "required": false
+      },
+      {
+        "key": "assetId",
+        "label": "关联资产",
+        "kind": "relation",
+        "target": "assets",
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "suppliers",
+    "type": "biz_suppliers",
+    "area": "office",
+    "title": "供应商档案",
+    "description": "维护联系人、供货范围和合作状态，采购时关联供应商。",
+    "flow": "registry",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "供应商编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "供货范围",
+        "kind": "text"
+      },
+      {
+        "key": "paymentTerms",
+        "label": "结算约定",
+        "kind": "text"
+      },
+      {
+        "key": "address",
+        "label": "地址",
+        "kind": "text"
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "supplies",
+    "type": "biz_supplies",
+    "area": "office",
+    "title": "办公用品库存",
+    "description": "维护物资目录，按收货、领用、归还和盘点记录计算库存。",
+    "flow": "registry",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "物资编码",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "unit",
+        "label": "计量单位",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "存放地点",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "minimum",
+        "label": "库存预警数量",
+        "kind": "quantity"
+      },
+      {
+        "key": "specification",
+        "label": "规格",
+        "kind": "text"
+      },
+      {
+        "key": "stock",
+        "label": "当前库存",
+        "kind": "quantity",
+        "readonly": true
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "rooms",
+    "type": "biz_rooms",
+    "area": "office",
+    "title": "会议室资源",
+    "description": "维护会议室容量、设备及开放时段，停用后禁止新预约。",
+    "flow": "registry",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "会议室编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "位置",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "capacity",
+        "label": "容纳人数",
+        "kind": "number",
+        "required": true
+      },
+      {
+        "key": "equipment",
+        "label": "设备设施",
+        "kind": "text"
+      },
+      {
+        "key": "openTime",
+        "label": "每日开放时间",
+        "kind": "time",
+        "required": true
+      },
+      {
+        "key": "closeTime",
+        "label": "每日关闭时间",
+        "kind": "time",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "sealregister",
+    "type": "biz_sealregister",
+    "area": "office",
+    "title": "印章台账",
+    "description": "登记实物印章及保管人，跟踪外借、归还和停用。",
+    "flow": "registry",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "印章编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "印章类型",
+        "kind": "select",
+        "options": [
+          "公章",
+          "合同章",
+          "财务章",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "custodianId",
+        "label": "保管人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "保管地点",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "officecontracts",
+    "type": "biz_officecontracts",
+    "area": "office",
+    "title": "行政合同",
+    "description": "管理租赁、物业、维保等合同，查看到期和续签记录。",
+    "flow": "approval",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "合同编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "合同类别",
+        "kind": "select",
+        "options": [
+          "租赁",
+          "物业",
+          "保洁",
+          "宽带",
+          "设备维保",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "supplierId",
+        "label": "供应商",
+        "kind": "relation",
+        "target": "suppliers",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "开始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "endDate",
+        "label": "结束日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "合同金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "remindDays",
+        "label": "提前提醒天数",
+        "kind": "quantity"
+      },
+      {
+        "key": "handlerId",
+        "label": "经办人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "daysRemaining",
+        "label": "距到期天数",
+        "kind": "number",
+        "readonly": true
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "officedocuments",
+    "type": "biz_officedocuments",
+    "area": "office",
+    "title": "制度与文件",
+    "description": "维护文件附件、版本、生效日期及作废状态；发布后保留历史版本。",
+    "flow": "office",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "文件编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "文件分类",
+        "kind": "select",
+        "options": [
+          "规章制度",
+          "操作指引",
+          "行政资料",
+          "其他",
+          "历史档案"
+        ],
+        "required": true
+      },
+      {
+        "key": "edition",
+        "label": "版本号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "生效日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "endDate",
+        "label": "失效日期",
+        "kind": "date"
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "handovers",
+    "type": "biz_handovers",
+    "area": "office",
+    "title": "入离职行政交接",
+    "description": "关联员工，办理入职物品准备及离职资产归还核对。",
+    "flow": "office",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "employeeUserId",
+        "label": "员工",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "事项类型",
+        "kind": "select",
+        "options": [
+          "入职准备",
+          "离职交接"
+        ],
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "办理期限",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "handlerId",
+        "label": "办理人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "checklist",
+        "label": "准备或交接清单",
+        "kind": "textarea"
+      },
+      {
+        "key": "notes",
+        "label": "说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "requisitions",
+    "type": "biz_requisitions",
+    "area": "office",
+    "title": "领用申请",
+    "description": "员工申请办公用品或资产，审批后分批发放，由申请人确认收货。",
+    "flow": "office",
+    "fields": [
+      {
+        "key": "name",
+        "label": "申请事项",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "领用类型",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "办公用品",
+          "资产"
+        ]
+      },
+      {
+        "key": "stockId",
+        "label": "办公用品",
+        "kind": "relation",
+        "target": "supplies"
+      },
+      {
+        "key": "quantity",
+        "label": "申请数量",
+        "kind": "number",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "期望领取日",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "reviewerId",
+        "label": "审批人",
+        "kind": "member"
+      },
+      {
+        "key": "notes",
+        "label": "用途与规格要求",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "files",
+        "label": "申请附件",
+        "kind": "files"
+      }
+    ]
+  },
+  {
+    "key": "testcases",
+    "type": "biz_testcases",
+    "area": "research",
+    "title": "测试用例",
+    "description": "按需求维护测试步骤与预期结果，评审后用于测试执行。",
+    "flow": "testcase",
+    "fields": [
+      {
+        "key": "name",
+        "label": "用例名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "客户项目",
+        "kind": "relation",
+        "target": "project"
+      },
+      {
+        "key": "steps",
+        "label": "测试步骤",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "expected",
+        "label": "预期结果",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "testruns",
+    "type": "biz_testruns",
+    "area": "research",
+    "title": "测试执行",
+    "description": "逐版本记录用例执行结果、实际表现及关联缺陷，保留不可覆盖的执行记录。",
+    "flow": "testrun",
+    "fields": [
+      {
+        "key": "name",
+        "label": "执行名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "testcaseId",
+        "label": "测试用例",
+        "kind": "relation",
+        "target": "testcases",
+        "required": true
+      },
+      {
+        "key": "releaseId",
+        "label": "被测版本",
+        "kind": "relation",
+        "target": "releases",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "客户项目",
+        "kind": "relation",
+        "target": "project"
+      },
+      {
+        "key": "result",
+        "label": "执行结果",
+        "kind": "select",
+        "options": [
+          "未执行",
+          "通过",
+          "失败",
+          "阻塞"
+        ],
+        "required": true
+      },
+      {
+        "key": "environment",
+        "label": "测试环境",
+        "kind": "text"
+      },
+      {
+        "key": "actualResult",
+        "label": "实际执行结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "defectId",
+        "label": "关联缺陷",
+        "kind": "relation",
+        "target": "defects"
+      },
+      {
+        "key": "caseSnapshot",
+        "label": "用例快照",
+        "kind": "snapshot",
+        "readonly": true
+      },
+      {
+        "key": "executedAt",
+        "label": "执行时间",
+        "kind": "text",
+        "readonly": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "contractamendments",
+    "type": "biz_contractamendments",
+    "area": "sales",
+    "title": "合同调整与终止",
+    "description": "审批合同金额调整或终止，保留原合同和付款计划的处理依据。",
+    "flow": "contractamendment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "调整事项",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "销售合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": true
+      },
+      {
+        "key": "changeType",
+        "label": "调整类型",
+        "kind": "select",
+        "options": [
+          "金额调整",
+          "合同终止"
+        ],
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "调整后合同金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "reason",
+        "label": "调整依据",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "customerConfirmation",
+        "label": "客户确认人及意见",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "confirmedDate",
+        "label": "客户确认日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "files",
+        "label": "客户确认材料",
+        "kind": "files"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "baseline",
+        "label": "原合同基线",
+        "kind": "snapshot",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "leads",
+    "type": "biz_leads",
+    "area": "sales",
+    "title": "销售线索",
+    "description": "登记潜在需求、分派跟进，确认有效后转为客户商机。",
+    "flow": "lead",
+    "fields": [
+      {
+        "key": "name",
+        "label": "线索名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "companyName",
+        "label": "意向企业",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "contactName",
+        "label": "联系人",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "contactPhone",
+        "label": "联系电话",
+        "kind": "text"
+      },
+      {
+        "key": "contactEmail",
+        "label": "联系邮箱",
+        "kind": "text"
+      },
+      {
+        "key": "source",
+        "label": "线索来源",
+        "kind": "select",
+        "options": [
+          "客户转介绍",
+          "市场活动",
+          "网站咨询",
+          "主动开发",
+          "合作伙伴",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "need",
+        "label": "需求说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "预计金额",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "预计成交日",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "nextFollowUpDate",
+        "label": "下次跟进日期",
+        "kind": "date"
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "options": [
+          "普通",
+          "重要",
+          "紧急"
+        ],
+        "required": true
+      },
+      {
+        "key": "invalidReason",
+        "label": "无效原因",
+        "kind": "textarea"
+      },
+      {
+        "key": "convertedCustomerId",
+        "label": "转化客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": false,
+        "readonly": true
+      },
+      {
+        "key": "convertedOpportunityId",
+        "label": "转化商机",
+        "kind": "relation",
+        "target": "opportunities",
+        "required": false,
+        "readonly": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "补充说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "salesactivities",
+    "type": "biz_salesactivities",
+    "area": "sales",
+    "title": "拜访与跟进",
+    "description": "安排电话、拜访和演示，记录实际结果、下一步行动与下次跟进日期。",
+    "flow": "activity",
+    "fields": [
+      {
+        "key": "name",
+        "label": "活动名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "customerId",
+        "label": "客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": false
+      },
+      {
+        "key": "leadId",
+        "label": "销售线索",
+        "kind": "relation",
+        "target": "leads",
+        "required": false
+      },
+      {
+        "key": "opportunityId",
+        "label": "商机",
+        "kind": "relation",
+        "target": "opportunities",
+        "required": false
+      },
+      {
+        "key": "activityType",
+        "label": "活动类型",
+        "kind": "select",
+        "options": [
+          "电话沟通",
+          "客户拜访",
+          "线上会议",
+          "方案演示",
+          "邮件沟通",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "contactName",
+        "label": "沟通对象",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "地点 / 会议方式",
+        "kind": "text"
+      },
+      {
+        "key": "objective",
+        "label": "本次目标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "outcome",
+        "label": "实际沟通结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "nextAction",
+        "label": "下一步行动",
+        "kind": "textarea"
+      },
+      {
+        "key": "nextFollowUpDate",
+        "label": "下次跟进日期",
+        "kind": "date"
+      },
+      {
+        "key": "actualHours",
+        "label": "实际工时",
+        "kind": "hours"
+      },
+      {
+        "key": "completedAt",
+        "label": "完成时间",
+        "kind": "text",
+        "readonly": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "补充说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "customercare",
+    "type": "biz_customercare",
+    "area": "customer",
+    "title": "客户服务与回访",
+    "description": "受理咨询、投诉和续约回访，明确处理人、期限和客户反馈。",
+    "flow": "care",
+    "fields": [
+      {
+        "key": "name",
+        "label": "服务事项",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "customerId",
+        "label": "客户",
+        "kind": "relation",
+        "target": "customer",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "相关合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": false
+      },
+      {
+        "key": "category",
+        "label": "服务类型",
+        "kind": "select",
+        "options": [
+          "业务咨询",
+          "客户投诉",
+          "满意度回访",
+          "续约维护",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "options": [
+          "普通",
+          "重要",
+          "紧急"
+        ],
+        "required": true
+      },
+      {
+        "key": "contactName",
+        "label": "客户联系人",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "处理期限",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "request",
+        "label": "诉求与问题",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "resolution",
+        "label": "处理结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "satisfaction",
+        "label": "客户反馈",
+        "kind": "select",
+        "options": [
+          "待反馈",
+          "满意",
+          "一般",
+          "不满意"
+        ],
+        "required": false
+      },
+      {
+        "key": "nextFollowUpDate",
+        "label": "下次回访日期",
+        "kind": "date"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "补充说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "salestargets",
+    "type": "biz_salestargets",
+    "area": "sales",
+    "title": "销售目标",
+    "description": "按业务员和月份设置合同签约及拜访目标，经审批后与实际业绩对照。",
+    "flow": "salestarget",
+    "fields": [
+      {
+        "key": "name",
+        "label": "目标名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "period",
+        "label": "目标月份（YYYY-MM）",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "targetAmount",
+        "label": "签约金额目标",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "visitTarget",
+        "label": "完成拜访目标",
+        "kind": "quantity",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "补充说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "salesproducts",
+    "type": "biz_salesproducts",
+    "area": "sales",
+    "title": "产品与服务目录",
+    "description": "",
+    "flow": "salescatalog",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "产品编码",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "类别",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "软件产品",
+          "实施服务",
+          "技术服务",
+          "运维服务",
+          "其他"
+        ]
+      },
+      {
+        "key": "unit",
+        "label": "计价单位",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "specification",
+        "label": "规格与服务范围",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "priceplans",
+    "type": "biz_priceplans",
+    "area": "sales",
+    "title": "标准价格与报价方案",
+    "description": "",
+    "flow": "salescatalog",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "产品或服务",
+        "kind": "relation",
+        "target": "salesproducts",
+        "required": true
+      },
+      {
+        "key": "amount",
+        "label": "含税标准单价",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "taxRate",
+        "label": "税率（%）",
+        "kind": "percent",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "生效日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "endDate",
+        "label": "失效日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "适用客户与数量条件",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "discountrequests",
+    "type": "biz_discountrequests",
+    "area": "sales",
+    "title": "特殊折扣申请",
+    "description": "",
+    "flow": "salestarget",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "quoteId",
+        "label": "原报价",
+        "kind": "relation",
+        "target": "quotes",
+        "required": true
+      },
+      {
+        "key": "requestedAmount",
+        "label": "申请含税总价",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "reason",
+        "label": "折扣原因与商务条件",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "有效截止日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "saleshandoffs",
+    "type": "biz_saleshandoffs",
+    "area": "sales",
+    "title": "销售交接",
+    "description": "",
+    "flow": "saleshandoff",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "contractId",
+        "label": "销售合同",
+        "kind": "relation",
+        "target": "contracts",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "交付项目",
+        "kind": "relation",
+        "target": "project",
+        "required": true
+      },
+      {
+        "key": "receiverId",
+        "label": "接收人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "交接日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "签约范围与交付清单",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "commitments",
+        "label": "客户承诺与验收要求",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "risks",
+        "label": "风险与待办事项",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productportfolio",
+    "type": "biz_productportfolio",
+    "area": "product",
+    "title": "产品档案",
+    "description": "",
+    "flow": "productcatalog",
+    "listColumns": [
+      "code",
+      "category",
+      "assigneeId",
+      "targetUsers"
+    ],
+    "noun": "产品档案",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "产品编码",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "产品类型",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "SaaS 产品",
+          "企业内部产品",
+          "平台能力",
+          "移动应用",
+          "其他"
+        ]
+      },
+      {
+        "key": "targetUsers",
+        "label": "目标用户",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "positioning",
+        "label": "产品定位",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "problem",
+        "label": "核心问题",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "value",
+        "label": "价值主张",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "metrics",
+        "label": "核心衡量指标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productroadmaps",
+    "type": "biz_productroadmaps",
+    "area": "product",
+    "title": "产品路线图",
+    "description": "",
+    "flow": "productplan",
+    "listColumns": [
+      "productId",
+      "period",
+      "priority",
+      "startDate",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "产品路线图",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "period",
+        "label": "规划周期",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "objective",
+        "label": "业务目标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "计划交付范围",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dependencies",
+        "label": "依赖与资源",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "高",
+          "中",
+          "低"
+        ]
+      },
+      {
+        "key": "startDate",
+        "label": "计划开始",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "目标完成",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "criteria",
+        "label": "里程碑与成功标准",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "userresearch",
+    "type": "biz_userresearch",
+    "area": "product",
+    "title": "用户调研",
+    "description": "",
+    "flow": "productresearch",
+    "listColumns": [
+      "productId",
+      "method",
+      "sampleSize",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "用户调研",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "method",
+        "label": "调研方式",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "用户访谈",
+          "问卷调查",
+          "可用性测试",
+          "现场观察",
+          "数据分析"
+        ]
+      },
+      {
+        "key": "audience",
+        "label": "调研对象",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "questions",
+        "label": "研究问题",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "plan",
+        "label": "执行计划",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划完成",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "sampleSize",
+        "label": "有效样本数",
+        "kind": "quantity"
+      },
+      {
+        "key": "findings",
+        "label": "研究发现",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "evidence",
+        "label": "证据与样本说明",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "recommendations",
+        "label": "产品建议",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "competitoranalyses",
+    "type": "biz_competitoranalyses",
+    "area": "product",
+    "title": "竞品分析",
+    "description": "",
+    "flow": "productresearch",
+    "listColumns": [
+      "productId",
+      "competitor",
+      "analyzedDate",
+      "assigneeId"
+    ],
+    "noun": "竞品分析",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "competitor",
+        "label": "竞品名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "analyzedDate",
+        "label": "分析日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "sourceUrl",
+        "label": "资料链接",
+        "kind": "text"
+      },
+      {
+        "key": "ourVersion",
+        "label": "我们的产品版本",
+        "kind": "text"
+      },
+      {
+        "key": "competitorVersion",
+        "label": "竞品版本",
+        "kind": "text"
+      },
+      {
+        "key": "comparisonRows",
+        "label": "逐项对比",
+        "kind": "comparisonRows"
+      },
+      {
+        "key": "scope",
+        "label": "比较维度与版本",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "findings",
+        "label": "优势与短板",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "evidence",
+        "label": "事实依据",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "recommendations",
+        "label": "改进建议与行动",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productfeedback",
+    "type": "biz_productfeedback",
+    "area": "product",
+    "title": "用户反馈",
+    "description": "",
+    "flow": "productfeedback",
+    "listColumns": [
+      "productId",
+      "channel",
+      "priority",
+      "decision",
+      "requirementId",
+      "assigneeId"
+    ],
+    "noun": "用户反馈",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "channel",
+        "label": "反馈渠道",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "客户反馈",
+          "客服工单",
+          "销售反馈",
+          "产品体验",
+          "数据监测",
+          "其他"
+        ]
+      },
+      {
+        "key": "reporter",
+        "label": "反馈人或来源",
+        "kind": "text"
+      },
+      {
+        "key": "scenario",
+        "label": "使用场景",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "problem",
+        "label": "问题与诉求",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "impact",
+        "label": "影响范围",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "高",
+          "中",
+          "低"
+        ]
+      },
+      {
+        "key": "decision",
+        "label": "处理结论",
+        "kind": "select",
+        "options": [
+          "进入需求",
+          "暂缓观察",
+          "不采纳"
+        ]
+      },
+      {
+        "key": "reason",
+        "label": "处理依据",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "requirementId",
+        "label": "关联需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": false
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productdocs",
+    "type": "biz_productdocs",
+    "area": "product",
+    "title": "需求文档（PRD）",
+    "description": "",
+    "flow": "productdocument",
+    "listColumns": [
+      "productId",
+      "requirementId",
+      "revision",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "需求文档（PRD）",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "revision",
+        "label": "文档版本",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "评审目标日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "background",
+        "label": "背景与问题",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "goals",
+        "label": "目标与衡量指标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "personas",
+        "label": "用户角色",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "功能范围",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "exclusions",
+        "label": "不包含的范围",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "scenarios",
+        "label": "用户流程与场景",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "rules",
+        "label": "业务规则与异常处理",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "nonfunctional",
+        "label": "性能、安全与兼容要求",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "criteria",
+        "label": "验收标准",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productprototypes",
+    "type": "biz_productprototypes",
+    "area": "product",
+    "title": "原型与交互",
+    "description": "",
+    "flow": "productdocument",
+    "listColumns": [
+      "productId",
+      "requirementId",
+      "revision",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "原型与交互",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "revision",
+        "label": "设计版本",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "评审目标日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "prototypeUrl",
+        "label": "原型链接",
+        "kind": "text"
+      },
+      {
+        "key": "scope",
+        "label": "页面与流程范围",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "interaction",
+        "label": "交互与状态说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "exceptions",
+        "label": "异常、空态与权限说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "accessibility",
+        "label": "可用性与无障碍要求",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productreviews",
+    "type": "biz_productreviews",
+    "area": "product",
+    "title": "方案评审",
+    "description": "",
+    "flow": "productreview",
+    "listColumns": [
+      "productId",
+      "requirementId",
+      "reviewerId",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "方案评审",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "prdId",
+        "label": "需求文档",
+        "kind": "relation",
+        "target": "productdocs",
+        "required": true
+      },
+      {
+        "key": "prototypeId",
+        "label": "原型方案",
+        "kind": "relation",
+        "target": "productprototypes",
+        "required": true
+      },
+      {
+        "key": "reviewerId",
+        "label": "评审负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "评审日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "agenda",
+        "label": "评审关注点",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "conclusion",
+        "label": "评审结论",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "actionItems",
+        "label": "遗留事项与处理意见",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "prdVersion",
+        "label": "评审文档版本",
+        "kind": "number",
+        "readonly": true
+      },
+      {
+        "key": "prototypeVersion",
+        "label": "评审原型版本",
+        "kind": "number",
+        "readonly": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "producthandoffs",
+    "type": "biz_producthandoffs",
+    "area": "product",
+    "title": "研发交接",
+    "description": "",
+    "flow": "producthandoff",
+    "listColumns": [
+      "productId",
+      "requirementId",
+      "receiverId",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "研发交接",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "reviewId",
+        "label": "已通过评审",
+        "kind": "relation",
+        "target": "productreviews",
+        "required": true
+      },
+      {
+        "key": "receiverId",
+        "label": "研发接收人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "交接日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "scope",
+        "label": "交付清单",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "criteria",
+        "label": "验收口径",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "risks",
+        "label": "依赖与风险",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productexperiments",
+    "type": "biz_productexperiments",
+    "area": "product",
+    "title": "效果验证",
+    "description": "",
+    "flow": "productexperiment",
+    "listColumns": [
+      "productId",
+      "requirementId",
+      "metric",
+      "dueDate",
+      "result",
+      "assigneeId"
+    ],
+    "noun": "效果验证",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "关联需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": false
+      },
+      {
+        "key": "metric",
+        "label": "验证指标",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "hypothesis",
+        "label": "验证假设",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "unit",
+        "label": "指标单位",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "baselineValue",
+        "label": "基线值",
+        "kind": "hours",
+        "required": true
+      },
+      {
+        "key": "targetValue",
+        "label": "目标值",
+        "kind": "hours",
+        "required": true
+      },
+      {
+        "key": "direction",
+        "label": "改善方向",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "越高越好",
+          "越低越好"
+        ]
+      },
+      {
+        "key": "startDate",
+        "label": "开始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "结束日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "audience",
+        "label": "实验人群与对照方式",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "measurement",
+        "label": "数据来源与统计口径",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "actualValue",
+        "label": "观测值",
+        "kind": "hours"
+      },
+      {
+        "key": "sampleSize",
+        "label": "有效样本数",
+        "kind": "quantity"
+      },
+      {
+        "key": "result",
+        "label": "验证结论",
+        "kind": "select",
+        "options": [
+          "达成目标",
+          "未达目标",
+          "样本不足"
+        ]
+      },
+      {
+        "key": "findings",
+        "label": "分析与后续建议",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "productretrospectives",
+    "type": "biz_productretrospectives",
+    "area": "product",
+    "title": "产品复盘",
+    "description": "",
+    "flow": "productretrospective",
+    "listColumns": [
+      "productId",
+      "experimentId",
+      "dueDate",
+      "assigneeId"
+    ],
+    "noun": "产品复盘",
+    "fields": [
+      {
+        "key": "name",
+        "label": "名称",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "experimentId",
+        "label": "效果验证",
+        "kind": "relation",
+        "target": "productexperiments",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "复盘日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "achievements",
+        "label": "目标与实际结果",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "causes",
+        "label": "原因与经验",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "actions",
+        "label": "改进事项与责任分工",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "followUpDate",
+        "label": "改进跟进日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "assigneeId",
+        "label": "负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "备注",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "负责人变更",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "iterations",
+    "type": "biz_iterations",
+    "area": "research",
+    "title": "迭代计划",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "iteration",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "releaseId",
+        "label": "目标版本",
+        "kind": "relation",
+        "target": "releases",
+        "required": true
+      },
+      {
+        "key": "startDate",
+        "label": "开始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "结束日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "capacityHours",
+        "label": "团队可用工时",
+        "kind": "hours",
+        "required": true
+      },
+      {
+        "key": "objective",
+        "label": "迭代目标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "retrospective",
+        "label": "迭代复盘",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "productId",
+      "releaseId",
+      "startDate",
+      "dueDate",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "techdesigns",
+    "type": "biz_techdesigns",
+    "area": "research",
+    "title": "技术设计与评审",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "engineeringreview",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "requirementId",
+        "label": "产品需求",
+        "kind": "relation",
+        "target": "requirements",
+        "required": true
+      },
+      {
+        "key": "revision",
+        "label": "设计版本",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "architecture",
+        "label": "架构与模块划分",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "interfaces",
+        "label": "接口与数据设计",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "security",
+        "label": "安全与权限设计",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "testing",
+        "label": "性能与测试策略",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "risks",
+        "label": "风险与兼容方案",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "decision",
+        "label": "评审结论",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "评审成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "requirementId",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "codereviews",
+    "type": "biz_codereviews",
+    "area": "research",
+    "title": "代码评审记录",
+    "description": "人工登记与核验；不自动连接外部代码或部署平台。",
+    "flow": "engineeringreview",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "taskId",
+        "label": "研发任务",
+        "kind": "relation",
+        "target": "tasks",
+        "required": true
+      },
+      {
+        "key": "designId",
+        "label": "技术设计",
+        "kind": "relation",
+        "target": "techdesigns",
+        "required": false
+      },
+      {
+        "key": "repositoryUrl",
+        "label": "代码仓库地址",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "branch",
+        "label": "分支",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "commit",
+        "label": "提交标识",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "reviewUrl",
+        "label": "合并请求地址",
+        "kind": "text"
+      },
+      {
+        "key": "findings",
+        "label": "检查范围与发现",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "decision",
+        "label": "评审结论",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "评审成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "taskId",
+      "designId",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "buildruns",
+    "type": "biz_buildruns",
+    "area": "research",
+    "title": "构建与安全检查",
+    "description": "人工登记与核验；不自动连接外部代码或部署平台。",
+    "flow": "buildrecord",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "releaseId",
+        "label": "目标版本",
+        "kind": "relation",
+        "target": "releases",
+        "required": true
+      },
+      {
+        "key": "reviewId",
+        "label": "代码评审",
+        "kind": "relation",
+        "target": "codereviews",
+        "required": true
+      },
+      {
+        "key": "runNumber",
+        "label": "构建编号",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "commit",
+        "label": "提交标识",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "result",
+        "label": "构建结果",
+        "kind": "select",
+        "options": [
+          "成功",
+          "失败"
+        ],
+        "required": true
+      },
+      {
+        "key": "securityResult",
+        "label": "安全检查结果",
+        "kind": "select",
+        "options": [
+          "通过",
+          "不通过"
+        ],
+        "required": true
+      },
+      {
+        "key": "artifact",
+        "label": "制品地址或存储位置",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "checksum",
+        "label": "制品校验值",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "evidence",
+        "label": "构建日志与安全检查证据",
+        "kind": "textarea",
         "required": true
       },
       {
@@ -1288,6 +5846,1047 @@
         "key": "files",
         "label": "附件",
         "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "releaseId",
+      "reviewId",
+      "result",
+      "securityResult",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "environments",
+    "type": "biz_environments",
+    "area": "research",
+    "title": "环境配置",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "engineeringregistry",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "category",
+        "label": "环境类型",
+        "kind": "select",
+        "options": [
+          "开发",
+          "测试",
+          "预发布",
+          "生产"
+        ],
+        "required": true
+      },
+      {
+        "key": "address",
+        "label": "访问地址",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "configuration",
+        "label": "配置说明（不填写密钥）",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "monitoringUrl",
+        "label": "监控地址",
+        "kind": "text"
+      },
+      {
+        "key": "recovery",
+        "label": "备份与恢复方案",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "category",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "deployments",
+    "type": "biz_deployments",
+    "area": "research",
+    "title": "部署与回滚记录",
+    "description": "人工登记与核验；不自动连接外部代码或部署平台。",
+    "flow": "deploymentrecord",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "releaseId",
+        "label": "发布版本",
+        "kind": "relation",
+        "target": "releases",
+        "required": true
+      },
+      {
+        "key": "buildId",
+        "label": "构建记录",
+        "kind": "relation",
+        "target": "buildruns",
+        "required": true
+      },
+      {
+        "key": "environmentId",
+        "label": "目标环境",
+        "kind": "relation",
+        "target": "environments",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "计划部署日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "procedure",
+        "label": "部署步骤",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "rollback",
+        "label": "回滚步骤",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "execution",
+        "label": "实际部署记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "verification",
+        "label": "验证结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "rollbackResult",
+        "label": "实际回滚记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "releaseId",
+      "buildId",
+      "environmentId",
+      "dueDate",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "incidents",
+    "type": "biz_incidents",
+    "area": "research",
+    "title": "线上故障",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "incident",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "releaseId",
+        "label": "影响版本",
+        "kind": "relation",
+        "target": "releases",
+        "required": true
+      },
+      {
+        "key": "environmentId",
+        "label": "影响环境",
+        "kind": "relation",
+        "target": "environments",
+        "required": true
+      },
+      {
+        "key": "severity",
+        "label": "故障级别",
+        "kind": "select",
+        "options": [
+          "P0",
+          "P1",
+          "P2",
+          "P3"
+        ],
+        "required": true
+      },
+      {
+        "key": "occurredAt",
+        "label": "发生时间",
+        "kind": "datetime",
+        "required": true
+      },
+      {
+        "key": "impact",
+        "label": "影响范围",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "recovery",
+        "label": "恢复措施",
+        "kind": "textarea"
+      },
+      {
+        "key": "rootCause",
+        "label": "根因分析",
+        "kind": "textarea"
+      },
+      {
+        "key": "resolution",
+        "label": "恢复验证与预防措施",
+        "kind": "textarea"
+      },
+      {
+        "key": "improvementId",
+        "label": "后续改进",
+        "kind": "relation",
+        "target": "improvements",
+        "required": false
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "releaseId",
+      "environmentId",
+      "severity",
+      "improvementId",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "techdebts",
+    "type": "biz_techdebts",
+    "area": "research",
+    "title": "技术债",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio",
+        "required": true
+      },
+      {
+        "key": "priority",
+        "label": "优先级",
+        "kind": "select",
+        "options": [
+          "高",
+          "中",
+          "低"
+        ],
+        "required": true
+      },
+      {
+        "key": "impact",
+        "label": "风险与影响",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "solution",
+        "label": "治理方案",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "治理截止日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "taskId",
+        "label": "实施任务",
+        "kind": "relation",
+        "target": "tasks",
+        "required": false
+      },
+      {
+        "key": "result",
+        "label": "治理验证结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "productId",
+      "priority",
+      "dueDate",
+      "taskId",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "improvements",
+    "type": "biz_improvements",
+    "area": "research",
+    "title": "研发改进",
+    "description": "关联现有需求、任务和版本，按权限推进并保留办理记录。",
+    "flow": "task",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "productId",
+        "label": "所属产品",
+        "kind": "relation",
+        "target": "productportfolio"
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "source",
+        "label": "改进来源",
+        "kind": "select",
+        "options": [
+          "迭代复盘",
+          "线上故障",
+          "质量分析",
+          "安全检查",
+          "其他"
+        ],
+        "required": true
+      },
+      {
+        "key": "iterationId",
+        "label": "关联迭代",
+        "kind": "relation",
+        "target": "iterations",
+        "required": false
+      },
+      {
+        "key": "taskId",
+        "label": "实施任务",
+        "kind": "relation",
+        "target": "tasks",
+        "required": false
+      },
+      {
+        "key": "problem",
+        "label": "问题与基线",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "target",
+        "label": "改进目标与措施",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "跟进日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "result",
+        "label": "实际结果与验证",
+        "kind": "textarea"
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "说明 / 办理记录",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "附件",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ],
+    "listColumns": [
+      "name",
+      "source",
+      "iterationId",
+      "taskId",
+      "dueDate",
+      "assigneeId",
+      "status"
+    ]
+  },
+  {
+    "key": "projectinitiations",
+    "type": "biz_projectinitiations",
+    "area": "delivery",
+    "title": "项目立项",
+    "description": "确认项目范围、预算、计划及销售交接后审批立项，统一办理暂停、恢复、终止和归档。",
+    "flow": "projectinitiation",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "required": true,
+        "target": "project"
+      },
+      {
+        "key": "projectKind",
+        "label": "项目类型",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "客户交付",
+          "内部项目"
+        ]
+      },
+      {
+        "key": "objectives",
+        "label": "项目目标",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "criteria",
+        "label": "总体验收标准",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "stakeholders",
+        "label": "项目团队与职责",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "resources",
+        "label": "资源投入与排期说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "baseline",
+        "label": "立项基线",
+        "kind": "snapshot",
+        "readonly": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "交付材料",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "operationhandovers",
+    "type": "biz_operationhandovers",
+    "area": "delivery",
+    "title": "运维交接",
+    "description": "验收后交接环境、文档、培训和支持责任，由指定运维人员确认接收。",
+    "flow": "operationhandover",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "required": true,
+        "target": "project"
+      },
+      {
+        "key": "acceptanceId",
+        "label": "客户验收单",
+        "kind": "relation",
+        "required": true,
+        "target": "acceptances"
+      },
+      {
+        "key": "receiverId",
+        "label": "运维接收人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "environment",
+        "label": "部署环境与访问方式",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "documents",
+        "label": "交付文档与版本清单",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "training",
+        "label": "培训记录与使用说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "serviceStart",
+        "label": "服务开始日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "serviceEnd",
+        "label": "服务结束日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "serviceLevel",
+        "label": "服务时间与响应约定",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "supportId",
+        "label": "支持负责人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "residuals",
+        "label": "遗留事项及处理安排（无则填写无）",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "交接期限",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "交付材料",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "projectcloseouts",
+    "type": "biz_projectcloseouts",
+    "area": "delivery",
+    "title": "结项与复盘",
+    "description": "核验任务、验收、风险、变更和运维交接，保留尾款跟进安排，审批后结项。",
+    "flow": "projectcloseout",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "required": true,
+        "target": "project"
+      },
+      {
+        "key": "outcome",
+        "label": "交付目标与实际结果",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "actualCost",
+        "label": "实际总成本",
+        "kind": "money",
+        "required": true
+      },
+      {
+        "key": "variance",
+        "label": "工期与成本偏差说明",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "lessons",
+        "label": "经验总结与改进措施",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "receivablePlan",
+        "label": "尾款、质保金及未收款安排（无则填写无）",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "collectionOwnerId",
+        "label": "后续收款责任人",
+        "kind": "member",
+        "required": true
+      },
+      {
+        "key": "dueDate",
+        "label": "后续跟进日期",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "交付材料",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
+      }
+    ]
+  },
+  {
+    "key": "deliveryissues",
+    "type": "biz_deliveryissues",
+    "area": "delivery",
+    "title": "交付问题",
+    "description": "承接已发生的项目风险，记录处理结果并由独立审批人确认关闭。",
+    "flow": "deliveryissue",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标题",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "deptId",
+        "label": "所属部门",
+        "kind": "department",
+        "required": true
+      },
+      {
+        "key": "projectId",
+        "label": "项目",
+        "kind": "relation",
+        "required": true,
+        "target": "project"
+      },
+      {
+        "key": "riskId",
+        "label": "来源风险",
+        "kind": "relation",
+        "target": "risks"
+      },
+      {
+        "key": "severity",
+        "label": "问题等级",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "低",
+          "中",
+          "高"
+        ]
+      },
+      {
+        "key": "impact",
+        "label": "实际影响",
+        "kind": "textarea",
+        "required": true
+      },
+      {
+        "key": "resolution",
+        "label": "处置记录与解决结果",
+        "kind": "textarea"
+      },
+      {
+        "key": "closureEvidence",
+        "label": "关闭依据",
+        "kind": "textarea"
+      },
+      {
+        "key": "dueDate",
+        "label": "解决期限",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "key": "memberIds",
+        "label": "协作成员",
+        "kind": "members"
+      },
+      {
+        "key": "notes",
+        "label": "办理说明",
+        "kind": "textarea"
+      },
+      {
+        "key": "files",
+        "label": "交付材料",
+        "kind": "files"
+      },
+      {
+        "key": "assigneeId",
+        "label": "业务负责人",
+        "kind": "member"
+      },
+      {
+        "key": "createdBy",
+        "label": "创建人",
+        "kind": "member",
+        "readonly": true
+      },
+      {
+        "key": "assignmentHistory",
+        "label": "指派与转交记录",
+        "kind": "assignments",
+        "readonly": true
       }
     ]
   }

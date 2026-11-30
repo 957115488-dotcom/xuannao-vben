@@ -1,5 +1,4 @@
 import {
-  appCopyrightPreferences,
   defineOverridesPreferences,
 } from '@vben/preferences';
 
@@ -15,5 +14,9 @@ export const overridesPreferences = defineOverridesPreferences({
     defaultHomePath: '/workbench',
     enableRefreshToken: true,
   },
-  copyright: appCopyrightPreferences,
+  copyright: { enable: false, companyName: '', companySiteLink: '', icp: '', icpLink: '' },
+  logo: {
+    source: `${import.meta.env.BASE_URL}logo-x.svg`,
+    sourceDark: `${import.meta.env.BASE_URL}logo-x.svg`,
+  },
 });

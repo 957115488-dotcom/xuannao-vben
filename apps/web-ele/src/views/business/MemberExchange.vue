@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bt } from '#/locales/business';
 import { computed, ref } from 'vue';
 import { ElButton, ElEmpty, ElInput } from 'element-plus';
 import type { BusinessMember } from '#/api/business';
@@ -33,11 +34,11 @@ function remove(ids: string[]) {
   <div class="member-exchange">
     <section class="exchange-panel">
       <header>
-        <span>待分配人员</span><span>{{ available.length }} 人</span>
+        <span>{{ bt("待分配人员") }}</span><span>{{ bt('{count} 人', {count:available.length}) }}</span>
       </header>
       <ElInput
         v-model="leftSearch"
-        placeholder="搜索工号 / 姓名 / 部门"
+        :placeholder="bt('搜索工号 / 姓名 / 部门')"
         clearable
         size="small"
       />
@@ -46,7 +47,7 @@ function remove(ids: string[]) {
           v-for="member in available"
           :key="member.id"
           type="button"
-          title="点击加入右侧"
+          :title="bt('点击加入右侧')"
           @click="add([member.id])"
         >
           <span
@@ -55,7 +56,7 @@ function remove(ids: string[]) {
         ><ElEmpty
           v-if="!available.length"
           :image-size="45"
-          description="没有符合条件的人员"
+          :description="bt('没有符合条件的人员')"
         />
       </div>
     </section>
@@ -63,20 +64,20 @@ function remove(ids: string[]) {
       <ElButton
         :disabled="!available.length"
         @click="add(available.map((member) => member.id))"
-        >加入 →</ElButton
+        >{{ bt("加入 →") }}</ElButton
       ><ElButton
         :disabled="!assigned.length"
         @click="remove(assigned.map((member) => member.id))"
-        >← 移回</ElButton
+        >{{ bt("← 移回") }}</ElButton
       >
     </div>
     <section class="exchange-panel is-target">
       <header>
-        <span>已选协作人员</span><span>{{ selected.length }} 人</span>
+        <span>{{ bt("已选协作人员") }}</span><span>{{ bt('{count} 人', {count:selected.length}) }}</span>
       </header>
       <ElInput
         v-model="rightSearch"
-        placeholder="搜索已选人员"
+        :placeholder="bt('搜索已选人员')"
         clearable
         size="small"
       />
@@ -85,7 +86,7 @@ function remove(ids: string[]) {
           v-for="member in assigned"
           :key="member.id"
           type="button"
-          title="点击移回左侧"
+          :title="bt('点击移回左侧')"
           @click="remove([member.id])"
         >
           <span
@@ -94,14 +95,12 @@ function remove(ids: string[]) {
         ><ElEmpty
           v-if="!assigned.length"
           :image-size="45"
-          description="暂无符合条件的已选人员"
+          :description="bt('暂无符合条件的已选人员')"
         />
       </div>
     </section>
   </div>
-  <p class="exchange-hint">
-    点击人员可在两侧交换；中间按钮批量移动当前搜索结果，保存单据后生效。
-  </p>
+  <p class="exchange-hint">{{ bt("点击人员可在两侧交换；中间按钮批量移动当前搜索结果，保存单据后生效。") }}</p>
 </template>
 <style scoped>
 .member-exchange {

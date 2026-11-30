@@ -2,6 +2,7 @@ import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import navigation from './business-navigation.json';
+import { localizeMenuTitles } from '#/locales/business';
 
 interface NavigationRoute {
   name: string;
@@ -27,4 +28,4 @@ function resolveRoutes(routes: NavigationRoute[]): RouteRecordRaw[] {
   });
 }
 
-export const businessRoutes = resolveRoutes(navigation);
+export const businessRoutes = resolveRoutes(localizeMenuTitles(navigation));

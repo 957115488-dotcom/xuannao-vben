@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="back" x1="15" y1="9" x2="49" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C777ED"/>
+      <stop offset=".5" stop-color="#8971F5"/>
+      <stop offset="1" stop-color="#538BFF"/>
+    </linearGradient>
+    <linearGradient id="front" x1="47" y1="9" x2="17" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A47AF5"/>
+      <stop offset=".5" stop-color="#6585FF"/>
+      <stop offset="1" stop-color="#28B5F4"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="37" y1="35" x2="50" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#24B6F4"/>
+      <stop offset="1" stop-color="#00D3E9"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 9H21C22.4 9 23.7 9.7 24.5 10.8L56 51.2C57.2 52.8 56.1 55 54.1 55H42.5C41.1 55 39.8 54.3 39 53.2L7.1 12.8C5.9 11.2 7 9 9 9Z" fill="url(#back)"/>
+  <path d="M43 9H55C57 9 58.1 11.2 56.9 12.8L25 53.2C24.2 54.3 22.9 55 21.5 55H9.9C7.9 55 6.8 52.8 8 51.2L39.5 10.8C40.3 9.7 41.6 9 43 9Z" fill="url(#front)"/>
+  <path d="M32 44.3L39.3 35H43.3L56 51.2C57.2 52.8 56.1 55 54.1 55H42.5C41.1 55 39.8 54.3 39 53.2L32 44.3Z" fill="url(#fold)"/>
+</svg>

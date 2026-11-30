@@ -25,7 +25,7 @@
         "path": "/oa/people",
         "redirect": "/oa/organization",
         "meta": {
-          "title": "组织与人员",
+          "title": "组织设置",
           "icon": "lucide:folder"
         },
         "children": [
@@ -46,14 +46,52 @@
               "title": "岗位职级",
               "icon": "lucide:list-ordered"
             }
-          },
+          }
+        ]
+      },
+      {
+        "name": "OaGrowth",
+        "path": "/oa/growth",
+        "redirect": "/oa/employees",
+        "meta": {
+          "title": "员工管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
           {
             "name": "OaEmployees",
             "path": "/oa/employees",
             "component": "/oa/employees",
             "meta": {
               "title": "员工档案",
-              "icon": "lucide:folder"
+              "icon": "lucide:contact-round"
+            }
+          },
+          {
+            "name": "OaRecruitment",
+            "path": "/oa/recruitment",
+            "component": "/oa/recruitment-onboarding",
+            "meta": {
+              "title": "招聘入职",
+              "icon": "lucide:user-plus"
+            }
+          },
+          {
+            "name": "OaProbation",
+            "path": "/oa/probation",
+            "component": "/oa/probation",
+            "meta": {
+              "title": "员工转正",
+              "icon": "lucide:user-check"
+            }
+          },
+          {
+            "name": "OaEmployeeChanges",
+            "path": "/oa/employee-changes",
+            "component": "/oa/employee-changes",
+            "meta": {
+              "title": "员工异动",
+              "icon": "lucide:arrow-left-right"
             }
           },
           {
@@ -63,44 +101,6 @@
             "meta": {
               "title": "合同证照",
               "icon": "lucide:file-badge"
-            }
-          }
-        ]
-      },
-      {
-        "name": "OaGrowth",
-        "path": "/oa/growth",
-        "redirect": "/oa/recruitment",
-        "meta": {
-          "title": "招聘与成长",
-          "icon": "lucide:folder"
-        },
-        "children": [
-          {
-            "name": "OaRecruitment",
-            "path": "/oa/recruitment",
-            "component": "/oa/recruitment-onboarding",
-            "meta": {
-              "title": "招聘入职",
-              "icon": "lucide:user-round"
-            }
-          },
-          {
-            "name": "OaTraining",
-            "path": "/oa/training",
-            "component": "/oa/training",
-            "meta": {
-              "title": "培训管理",
-              "icon": "lucide:graduation-cap"
-            }
-          },
-          {
-            "name": "OaPerformance",
-            "path": "/oa/performance",
-            "component": "/oa/performance",
-            "meta": {
-              "title": "绩效考核",
-              "icon": "lucide:target"
             }
           },
           {
@@ -115,11 +115,11 @@
         ]
       },
       {
-        "name": "OaCompensation",
-        "path": "/oa/compensation",
+        "name": "OaAttendanceManagement",
+        "path": "/oa/attendance-management",
         "redirect": "/oa/attendance",
         "meta": {
-          "title": "考勤与薪酬",
+          "title": "考勤管理",
           "icon": "lucide:folder"
         },
         "children": [
@@ -129,25 +129,175 @@
             "component": "/oa/attendance",
             "meta": {
               "title": "考勤记录",
+              "icon": "lucide:calendar-clock"
+            }
+          },
+          {
+            "name": "OaApprovals",
+            "path": "/oa/approvals",
+            "component": "/oa/approvals",
+            "meta": {
+              "title": "请假审批",
+              "icon": "lucide:clipboard-check"
+            }
+          }
+        ]
+      },
+      {
+        "name": "OaPerformanceManagement",
+        "path": "/oa/performance-management",
+        "redirect": "/oa/performance-standards",
+        "meta": {
+          "title": "绩效管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "OaPerformanceStandards",
+            "path": "/oa/performance-standards",
+            "component": "/oa/performance-standards",
+            "meta": {
+              "title": "岗位绩效标准",
+              "icon": "lucide:list-checks"
+            }
+          },
+          {
+            "name": "OaPerformance",
+            "path": "/oa/performance",
+            "component": "/oa/performance",
+            "meta": {
+              "title": "绩效考核",
+              "icon": "lucide:target"
+            }
+          }
+        ]
+      },
+      {
+        "name": "OaCompensation",
+        "path": "/oa/compensation",
+        "redirect": "/oa/salary-standards",
+        "meta": {
+          "title": "薪资管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "OaSalaryStandards",
+            "path": "/oa/salary-standards",
+            "component": "/oa/salary-standards",
+            "meta": {
+              "title": "职级薪资标准",
+              "icon": "lucide:layers"
+            }
+          },
+          {
+            "name": "OaSalaryProfiles",
+            "path": "/oa/salary-profiles",
+            "component": "/oa/salary-profiles",
+            "meta": {
+              "title": "员工薪资档案",
+              "icon": "lucide:badge-dollar-sign"
+            }
+          },
+          {
+            "name": "OaPayrollBatches",
+            "path": "/oa/payroll-batches",
+            "component": "/oa/payroll-batches",
+            "meta": {
+              "title": "月度工资批次",
+              "icon": "lucide:calculator"
+            }
+          },
+          {
+            "name": "OaPayrollApprovals",
+            "path": "/oa/payroll-approvals",
+            "component": "/oa/payroll-approvals",
+            "meta": {
+              "title": "工资审批",
+              "icon": "lucide:clipboard-check"
+            }
+          },
+          {
+            "name": "OaPayrollPayments",
+            "path": "/oa/payroll-payments",
+            "component": "/oa/payroll-payments",
+            "meta": {
+              "title": "工资发放",
+              "icon": "lucide:banknote"
+            }
+          }
+        ]
+      },
+      {
+        "name": "OaTrainingManagement",
+        "path": "/oa/training-management",
+        "redirect": "/oa/training",
+        "meta": {
+          "title": "培训与考试",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "OaTraining",
+            "path": "/oa/training",
+            "component": "/oa/training",
+            "meta": {
+              "title": "培训计划",
+              "icon": "lucide:graduation-cap"
+            }
+          },
+          {
+            "name": "OaTrainingAttendance",
+            "path": "/oa/training-attendance",
+            "component": "/oa/training-attendance",
+            "meta": {
+              "title": "参训与出勤",
+              "icon": "lucide:user-round-check"
+            }
+          },
+          {
+            "name": "OaTrainingPapers",
+            "path": "/oa/training-papers",
+            "component": "/oa/training-papers",
+            "meta": {
+              "title": "试卷管理",
+              "icon": "lucide:files"
+            }
+          },
+          {
+            "name": "OaTrainingExams",
+            "path": "/oa/training-exams",
+            "component": "/oa/training-exams",
+            "meta": {
+              "title": "考试安排",
               "icon": "lucide:calendar-check"
             }
           },
           {
-            "name": "OaPayroll",
-            "path": "/oa/payroll",
-            "component": "/oa/payroll",
+            "name": "OaTrainingExamResults",
+            "path": "/oa/training-exam-results",
+            "component": "/oa/training-exam-results",
             "meta": {
-              "title": "薪酬福利",
-              "icon": "lucide:banknote"
+              "title": "考试成绩",
+              "icon": "lucide:chart-column"
             }
           },
           {
-            "name": "OaReport",
-            "path": "/oa/report",
-            "component": "/oa/report",
+            "name": "OaTrainingReports",
+            "path": "/oa/training-reports",
+            "component": "/oa/training-reports",
             "meta": {
-              "title": "报表分析",
-              "icon": "lucide:chart-column"
+              "title": "培训报告",
+              "icon": "lucide:file-chart-column"
+            }
+          },
+          {
+            "name": "OaTrainingResults",
+            "path": "/oa/training-results",
+            "component": "/oa/training-results",
+            "meta": {
+              "title": "培训归档",
+              "icon": "lucide:archive"
             }
           }
         ]
@@ -171,21 +321,30 @@
             }
           },
           {
-            "name": "OaApprovals",
-            "path": "/oa/approvals",
-            "component": "/oa/approvals",
-            "meta": {
-              "title": "请假审批",
-              "icon": "lucide:clipboard-check"
-            }
-          },
-          {
             "name": "OaSelfService",
             "path": "/oa/self-service",
             "component": "/oa/self-service",
             "meta": {
-              "title": "员工自助",
-              "icon": "lucide:life-buoy"
+              "title": "人事服务申请",
+              "icon": "lucide:hand-helping"
+            }
+          },
+          {
+            "name": "OaMyPayslips",
+            "path": "/oa/my-payslips",
+            "component": "/oa/my-payslips",
+            "meta": {
+              "title": "我的工资条",
+              "icon": "lucide:receipt-text"
+            }
+          },
+          {
+            "name": "OaMyTrainingExams",
+            "path": "/oa/my-training-exams",
+            "component": "/oa/my-training-exams",
+            "meta": {
+              "title": "我的考试",
+              "icon": "lucide:pencil-line"
             }
           },
           {
@@ -193,7 +352,7 @@
             "path": "/oa/notice",
             "component": "/oa/notice",
             "meta": {
-              "title": "通知消息",
+              "title": "通知管理",
               "icon": "lucide:bell"
             }
           }
@@ -209,269 +368,24 @@
           "hideInTab": true,
           "icon": "lucide:contact-round"
         }
-      }
-    ]
-  },
-  {
-    "name": "Sales",
-    "path": "/business/sales",
-    "redirect": "/business/sales/overview",
-    "meta": {
-      "title": "销售与客户",
-      "icon": "lucide:handshake",
-      "order": -70
-    },
-    "children": [
+      },
       {
-        "name": "salesOverview",
-        "path": "/business/sales/overview",
-        "component": "/business/overview",
+        "name": "OaPayroll",
+        "path": "/oa/payroll",
+        "component": "/oa/payroll",
         "meta": {
-          "title": "销售与客户概览",
-          "icon": "lucide:layout-dashboard"
+          "title": "薪资福利",
+          "hideInMenu": true,
+          "hideInTab": true
         }
       },
       {
-        "name": "SalesCustomers",
-        "path": "/business/sales/customers",
-        "component": "/rbac/resources",
+        "name": "OaPayrollHistory",
+        "path": "/oa/payroll-history",
+        "component": "/oa/payroll-history",
         "meta": {
-          "title": "客户台账",
-          "icon": "lucide:database",
-          "resourceType": "customer"
-        }
-      },
-      {
-        "name": "Businessopportunities",
-        "path": "/business/sales/opportunities",
-        "component": "/business/pages/opportunities",
-        "meta": {
-          "title": "商机与跟进",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "opportunities"
-        }
-      },
-      {
-        "name": "Businessquotes",
-        "path": "/business/sales/quotes",
-        "component": "/business/pages/quotes",
-        "meta": {
-          "title": "报价管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "quotes"
-        }
-      },
-      {
-        "name": "Businesscontracts",
-        "path": "/business/sales/contracts",
-        "component": "/business/pages/contracts",
-        "meta": {
-          "title": "销售合同",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "contracts"
-        }
-      },
-      {
-        "name": "Businesscollections",
-        "path": "/business/sales/collections",
-        "component": "/business/pages/collections",
-        "meta": {
-          "title": "回款计划",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "collections"
-        }
-      }
-    ]
-  },
-  {
-    "name": "Research",
-    "path": "/business/research",
-    "redirect": "/business/research/overview",
-    "meta": {
-      "title": "产品与研发",
-      "icon": "lucide:code",
-      "order": -60
-    },
-    "children": [
-      {
-        "name": "researchOverview",
-        "path": "/business/research/overview",
-        "component": "/business/overview",
-        "meta": {
-          "title": "产品与研发概览",
-          "icon": "lucide:layout-dashboard"
-        }
-      },
-      {
-        "name": "Businessrequirements",
-        "path": "/business/research/requirements",
-        "component": "/business/pages/requirements",
-        "meta": {
-          "title": "产品需求",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "requirements"
-        }
-      },
-      {
-        "name": "Businesstasks",
-        "path": "/business/research/tasks",
-        "component": "/business/pages/tasks",
-        "meta": {
-          "title": "研发任务",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "tasks"
-        }
-      },
-      {
-        "name": "Businessdefects",
-        "path": "/business/research/defects",
-        "component": "/business/pages/defects",
-        "meta": {
-          "title": "测试与缺陷",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "defects"
-        }
-      },
-      {
-        "name": "Businessreleases",
-        "path": "/business/research/releases",
-        "component": "/business/pages/releases",
-        "meta": {
-          "title": "版本发布",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "releases"
-        }
-      }
-    ]
-  },
-  {
-    "name": "Delivery",
-    "path": "/business/delivery",
-    "redirect": "/business/delivery/overview",
-    "meta": {
-      "title": "项目与交付",
-      "icon": "lucide:kanban",
-      "order": -50
-    },
-    "children": [
-      {
-        "name": "deliveryOverview",
-        "path": "/business/delivery/overview",
-        "component": "/business/overview",
-        "meta": {
-          "title": "项目与交付概览",
-          "icon": "lucide:layout-dashboard"
-        }
-      },
-      {
-        "name": "DeliveryProjects",
-        "path": "/business/delivery/projects",
-        "component": "/rbac/resources",
-        "meta": {
-          "title": "项目台账",
-          "icon": "lucide:database",
-          "resourceType": "project"
-        }
-      },
-      {
-        "name": "Businessmilestones",
-        "path": "/business/delivery/milestones",
-        "component": "/business/pages/milestones",
-        "meta": {
-          "title": "计划与里程碑",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "milestones"
-        }
-      },
-      {
-        "name": "Businessrisks",
-        "path": "/business/delivery/risks",
-        "component": "/business/pages/risks",
-        "meta": {
-          "title": "风险管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "risks"
-        }
-      },
-      {
-        "name": "Businesschanges",
-        "path": "/business/delivery/changes",
-        "component": "/business/pages/changes",
-        "meta": {
-          "title": "变更管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "changes"
-        }
-      },
-      {
-        "name": "Businessacceptances",
-        "path": "/business/delivery/acceptances",
-        "component": "/business/pages/acceptances",
-        "meta": {
-          "title": "交付与验收",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "acceptances"
-        }
-      }
-    ]
-  },
-  {
-    "name": "Finance",
-    "path": "/business/finance",
-    "redirect": "/business/finance/overview",
-    "meta": {
-      "title": "财务管理",
-      "icon": "lucide:landmark",
-      "order": -40
-    },
-    "children": [
-      {
-        "name": "financeOverview",
-        "path": "/business/finance/overview",
-        "component": "/business/overview",
-        "meta": {
-          "title": "财务管理概览",
-          "icon": "lucide:layout-dashboard"
-        }
-      },
-      {
-        "name": "Businessexpenses",
-        "path": "/business/finance/expenses",
-        "component": "/business/pages/expenses",
-        "meta": {
-          "title": "费用报销",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "expenses"
-        }
-      },
-      {
-        "name": "Businesspayments",
-        "path": "/business/finance/payments",
-        "component": "/business/pages/payments",
-        "meta": {
-          "title": "收付款管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "payments"
-        }
-      },
-      {
-        "name": "Businessinvoices",
-        "path": "/business/finance/invoices",
-        "component": "/business/pages/invoices",
-        "meta": {
-          "title": "发票管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "invoices"
-        }
-      },
-      {
-        "name": "Businessbudgets",
-        "path": "/business/finance/budgets",
-        "component": "/business/pages/budgets",
-        "meta": {
-          "title": "预算与分析",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "budgets"
+          "title": "历史薪资记录",
+          "hideInMenu": true
         }
       }
     ]
@@ -479,81 +393,1504 @@
   {
     "name": "Office",
     "path": "/business/office",
-    "redirect": "/business/office/overview",
+    "redirect": "/business/office/officedocuments",
     "meta": {
       "title": "行政办公",
       "icon": "lucide:building",
-      "order": -30
+      "order": -75
     },
     "children": [
       {
-        "name": "officeOverview",
-        "path": "/business/office/overview",
-        "component": "/business/overview",
+        "name": "OfficeRecords",
+        "path": "/business/office/records",
+        "redirect": "/business/office/officedocuments",
         "meta": {
-          "title": "行政办公概览",
-          "icon": "lucide:layout-dashboard"
-        }
+          "title": "行政资料",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Officeofficedocuments",
+            "path": "/business/office/officedocuments",
+            "component": "/business/pages/officedocuments",
+            "meta": {
+              "title": "制度与文件",
+              "icon": "lucide:file-text",
+              "businessModule": "officedocuments"
+            }
+          },
+          {
+            "name": "Officeofficecontracts",
+            "path": "/business/office/officecontracts",
+            "component": "/business/pages/officecontracts",
+            "meta": {
+              "title": "行政合同",
+              "icon": "lucide:file-pen-line",
+              "businessModule": "officecontracts"
+            }
+          },
+          {
+            "name": "OfficeDocuments",
+            "path": "/business/office/documents",
+            "meta": {
+              "title": "历史文档",
+              "hideInMenu": true,
+              "hideInTab": true
+            },
+            "redirect": "/business/office/officedocuments"
+          }
+        ]
       },
       {
-        "name": "OfficeDocuments",
-        "path": "/business/office/documents",
-        "component": "/rbac/resources",
+        "name": "OfficeProcurement",
+        "path": "/business/office/procurement",
+        "redirect": "/business/office/suppliers",
         "meta": {
-          "title": "文档台账",
-          "icon": "lucide:database",
-          "resourceType": "document"
-        }
+          "title": "采购与物资",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Officesuppliers",
+            "path": "/business/office/suppliers",
+            "component": "/business/pages/suppliers",
+            "meta": {
+              "title": "供应商档案",
+              "icon": "lucide:truck",
+              "businessModule": "suppliers"
+            }
+          },
+          {
+            "name": "Businesspurchases",
+            "path": "/business/office/purchases",
+            "component": "/business/pages/purchases",
+            "meta": {
+              "title": "采购管理",
+              "icon": "lucide:shopping-cart",
+              "businessModule": "purchases"
+            }
+          },
+          {
+            "name": "Officesupplies",
+            "path": "/business/office/supplies",
+            "component": "/business/pages/supplies",
+            "meta": {
+              "title": "办公用品库存",
+              "icon": "lucide:boxes",
+              "businessModule": "supplies"
+            }
+          },
+          {
+            "name": "Officerequisitions",
+            "path": "/business/office/requisitions",
+            "component": "/business/pages/requisitions",
+            "meta": {
+              "title": "领用申请",
+              "icon": "lucide:clipboard-list",
+              "businessModule": "requisitions"
+            }
+          }
+        ]
       },
       {
-        "name": "Businesspurchases",
-        "path": "/business/office/purchases",
-        "component": "/business/pages/purchases",
+        "name": "OfficeCustody",
+        "path": "/business/office/custody",
+        "redirect": "/business/office/assets",
         "meta": {
-          "title": "采购管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "purchases"
-        }
+          "title": "资产与交接",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessassets",
+            "path": "/business/office/assets",
+            "component": "/business/pages/assets",
+            "meta": {
+              "title": "资产管理",
+              "icon": "lucide:package",
+              "businessModule": "assets"
+            }
+          },
+          {
+            "name": "Officehandovers",
+            "path": "/business/office/handovers",
+            "component": "/business/pages/handovers",
+            "meta": {
+              "title": "入离职行政交接",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "handovers"
+            }
+          }
+        ]
       },
       {
-        "name": "Businessassets",
-        "path": "/business/office/assets",
-        "component": "/business/pages/assets",
-        "meta": {
-          "title": "资产管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "assets"
-        }
-      },
-      {
-        "name": "Businessseals",
-        "path": "/business/office/seals",
-        "component": "/business/pages/seals",
-        "meta": {
-          "title": "用印管理",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "seals"
-        }
-      },
-      {
-        "name": "Businessmeetings",
-        "path": "/business/office/meetings",
-        "component": "/business/pages/meetings",
-        "meta": {
-          "title": "会议预约",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "meetings"
-        }
-      },
-      {
-        "name": "Businessservices",
-        "path": "/business/office/services",
-        "component": "/business/pages/services",
+        "name": "OfficeResources",
+        "path": "/business/office/resources",
+        "redirect": "/business/office/services",
         "meta": {
           "title": "办公服务",
-          "icon": "lucide:clipboard-list",
-          "businessModule": "services"
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessservices",
+            "path": "/business/office/services",
+            "component": "/business/pages/services",
+            "meta": {
+              "title": "办公服务",
+              "icon": "lucide:wrench",
+              "businessModule": "services"
+            }
+          },
+          {
+            "name": "Officerooms",
+            "path": "/business/office/rooms",
+            "component": "/business/pages/rooms",
+            "meta": {
+              "title": "会议室资源",
+              "icon": "lucide:door-open",
+              "businessModule": "rooms"
+            }
+          },
+          {
+            "name": "Businessmeetings",
+            "path": "/business/office/meetings",
+            "component": "/business/pages/meetings",
+            "meta": {
+              "title": "会议预约",
+              "icon": "lucide:calendar-days",
+              "businessModule": "meetings"
+            }
+          }
+        ]
+      },
+      {
+        "name": "OfficeStamps",
+        "path": "/business/office/stamps",
+        "redirect": "/business/office/sealregister",
+        "meta": {
+          "title": "印章管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Officesealregister",
+            "path": "/business/office/sealregister",
+            "component": "/business/pages/sealregister",
+            "meta": {
+              "title": "印章台账",
+              "icon": "lucide:stamp",
+              "businessModule": "sealregister"
+            }
+          },
+          {
+            "name": "Businessseals",
+            "path": "/business/office/seals",
+            "component": "/business/pages/seals",
+            "meta": {
+              "title": "用印管理",
+              "icon": "lucide:file-check-2",
+              "businessModule": "seals"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Customer",
+    "path": "/business/customer",
+    "redirect": "/business/customer/customers",
+    "meta": {
+      "title": "客户管理",
+      "icon": "lucide:building-2",
+      "order": -71
+    },
+    "children": [
+      {
+        "name": "CustomerPool",
+        "path": "/business/customer/pool",
+        "redirect": "/business/customer/pool/general",
+        "meta": {
+          "title": "公海池",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "CustomerPoolGeneral",
+            "path": "/business/customer/pool/general",
+            "component": "/business/customer-pool",
+            "meta": {
+              "title": "普通公海池",
+              "icon": "lucide:users"
+            }
+          },
+          {
+            "name": "CustomerPoolWon",
+            "path": "/business/customer/pool/won",
+            "component": "/business/customer-pool-won",
+            "meta": {
+              "title": "成交公海池",
+              "icon": "lucide:badge-check"
+            }
+          },
+          {
+            "name": "CustomerPoolQuality",
+            "path": "/business/customer/pool/quality",
+            "component": "/business/customer-pool-quality",
+            "meta": {
+              "title": "优质公海池",
+              "icon": "lucide:star"
+            }
+          },
+          {
+            "name": "CustomerAssignments",
+            "path": "/business/customer/assignments",
+            "component": "/business/customer-assignments",
+            "meta": {
+              "title": "捞取分配",
+              "icon": "lucide:user-round-check"
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerRegistry",
+        "path": "/business/customer/customers",
+        "redirect": "/business/customer/customers/all",
+        "meta": {
+          "title": "客户档案",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "CustomerAll",
+            "path": "/business/customer/customers/all",
+            "component": "/rbac/resources",
+            "meta": {
+              "title": "全部客户",
+              "icon": "lucide:building-2",
+              "resourceType": "customer",
+              "customerCategory": "all"
+            }
+          },
+          {
+            "name": "CustomerProspects",
+            "path": "/business/customer/customers/prospects",
+            "component": "/rbac/resources",
+            "meta": {
+              "title": "意向客户",
+              "icon": "lucide:user-round-search",
+              "resourceType": "customer",
+              "customerCategory": "prospects"
+            }
+          },
+          {
+            "name": "CustomerWon",
+            "path": "/business/customer/customers/won",
+            "component": "/rbac/resources",
+            "meta": {
+              "title": "成交客户",
+              "icon": "lucide:badge-check",
+              "resourceType": "customer",
+              "customerCategory": "won"
+            }
+          },
+          {
+            "name": "CustomerPartners",
+            "path": "/business/customer/customers/partners",
+            "component": "/rbac/resources",
+            "meta": {
+              "title": "战略伙伴",
+              "icon": "lucide:handshake",
+              "resourceType": "customer",
+              "customerCategory": "partners"
+            }
+          },
+          {
+            "name": "CustomerContacts",
+            "path": "/business/customer/contacts",
+            "component": "/business/customer-contacts",
+            "meta": {
+              "title": "联系人名录",
+              "icon": "lucide:contact-round"
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerService",
+        "path": "/business/customer/service",
+        "redirect": "/business/customer/service/consultations",
+        "meta": {
+          "title": "客户服务与维护",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "CustomerConsultations",
+            "path": "/business/customer/service/consultations",
+            "component": "/business/pages/customer-consultations",
+            "meta": {
+              "title": "业务咨询",
+              "icon": "lucide:message-circle",
+              "businessModule": "customercare"
+            }
+          },
+          {
+            "name": "CustomerComplaints",
+            "path": "/business/customer/service/complaints",
+            "component": "/business/pages/customer-complaints",
+            "meta": {
+              "title": "客户投诉",
+              "icon": "lucide:message-square-warning",
+              "businessModule": "customercare"
+            }
+          },
+          {
+            "name": "CustomerSatisfaction",
+            "path": "/business/customer/service/satisfaction",
+            "component": "/business/pages/customer-satisfaction",
+            "meta": {
+              "title": "满意度回访",
+              "icon": "lucide:smile",
+              "businessModule": "customercare"
+            }
+          },
+          {
+            "name": "CustomerRenewals",
+            "path": "/business/customer/service/renewals",
+            "component": "/business/pages/customer-renewals",
+            "meta": {
+              "title": "续约维护",
+              "icon": "lucide:refresh-cw",
+              "businessModule": "customercare"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Businesscustomercare",
+        "path": "/business/customer/customercare",
+        "component": "/business/pages/customercare",
+        "meta": {
+          "title": "客户服务与维护",
+          "hideInMenu": true,
+          "icon": "lucide:folder",
+          "businessModule": "customercare"
         }
+      }
+    ]
+  },
+  {
+    "name": "Sales",
+    "path": "/business/sales",
+    "redirect": "/business/sales/leads",
+    "meta": {
+      "title": "销售管理",
+      "icon": "lucide:handshake",
+      "order": -70
+    },
+    "children": [
+      {
+        "name": "Salesfoundation",
+        "path": "/business/sales/foundation",
+        "redirect": "/business/sales/salesproducts",
+        "meta": {
+          "title": "销售基础",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "SalesSalesproducts",
+            "path": "/business/sales/salesproducts",
+            "component": "/business/pages/salesproducts",
+            "meta": {
+              "title": "产品与服务目录",
+              "icon": "lucide:boxes",
+              "businessModule": "salesproducts"
+            }
+          },
+          {
+            "name": "SalesPriceplans",
+            "path": "/business/sales/priceplans",
+            "component": "/business/pages/priceplans",
+            "meta": {
+              "title": "标准价格与报价方案",
+              "icon": "lucide:tags",
+              "businessModule": "priceplans"
+            }
+          }
+        ]
+      },
+      {
+        "name": "SalesDevelopment",
+        "path": "/business/sales/development",
+        "redirect": "/business/sales/leads",
+        "meta": {
+          "title": "销售过程",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessleads",
+            "path": "/business/sales/leads",
+            "component": "/business/pages/leads",
+            "meta": {
+              "title": "销售线索",
+              "icon": "lucide:radar",
+              "businessModule": "leads"
+            }
+          },
+          {
+            "name": "Businesssalesactivities",
+            "path": "/business/sales/salesactivities",
+            "component": "/business/pages/salesactivities",
+            "meta": {
+              "title": "拜访与跟进",
+              "icon": "lucide:messages-square",
+              "businessModule": "salesactivities"
+            }
+          },
+          {
+            "name": "Businessopportunities",
+            "path": "/business/sales/opportunities",
+            "component": "/business/pages/opportunities",
+            "meta": {
+              "title": "商机管理",
+              "icon": "lucide:goal",
+              "businessModule": "opportunities"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salesquotation",
+        "path": "/business/sales/quotation",
+        "redirect": "/business/sales/quotes",
+        "meta": {
+          "title": "报价管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessquotes",
+            "path": "/business/sales/quotes",
+            "component": "/business/pages/quotes",
+            "meta": {
+              "title": "报价管理",
+              "icon": "lucide:calculator",
+              "businessModule": "quotes"
+            }
+          },
+          {
+            "name": "SalesQuoteVersions",
+            "path": "/business/sales/quote-versions",
+            "component": "/business/pages/quote-versions",
+            "meta": {
+              "title": "报价版本",
+              "icon": "lucide:files",
+              "businessModule": "quotes"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salesapprovals",
+        "path": "/business/sales/approvals",
+        "redirect": "/business/sales/quote-approvals",
+        "meta": {
+          "title": "商务审批",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "SalesQuoteApprovals",
+            "path": "/business/sales/quote-approvals",
+            "component": "/business/pages/quote-approvals",
+            "meta": {
+              "title": "报价审批",
+              "icon": "lucide:badge-check",
+              "businessModule": "quotes"
+            }
+          },
+          {
+            "name": "SalesContractApprovals",
+            "path": "/business/sales/contract-approvals",
+            "component": "/business/pages/contract-approvals",
+            "meta": {
+              "title": "合同审批",
+              "icon": "lucide:file-check-2",
+              "businessModule": "contracts"
+            }
+          },
+          {
+            "name": "SalesDiscountrequests",
+            "path": "/business/sales/discountrequests",
+            "component": "/business/pages/discountrequests",
+            "meta": {
+              "title": "特殊折扣申请",
+              "icon": "lucide:badge-percent",
+              "businessModule": "discountrequests"
+            }
+          },
+          {
+            "name": "SalesDiscountApprovals",
+            "path": "/business/sales/discount-approvals",
+            "component": "/business/pages/discount-approvals",
+            "meta": {
+              "title": "折扣审批",
+              "icon": "lucide:shield-check",
+              "businessModule": "discountrequests"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salescontract-work",
+        "path": "/business/sales/contract-work",
+        "redirect": "/business/sales/contracts",
+        "meta": {
+          "title": "合同与交接",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businesscontracts",
+            "path": "/business/sales/contracts",
+            "component": "/business/pages/contracts",
+            "meta": {
+              "title": "销售合同",
+              "icon": "lucide:scroll-text",
+              "businessModule": "contracts"
+            }
+          },
+          {
+            "name": "SalesContractSigning",
+            "path": "/business/sales/contract-signing",
+            "component": "/business/pages/contract-signing",
+            "meta": {
+              "title": "合同签署与生效",
+              "icon": "lucide:signature",
+              "businessModule": "contracts"
+            }
+          },
+          {
+            "name": "Businesscontractamendments",
+            "path": "/business/sales/contractamendments",
+            "component": "/business/pages/contractamendments",
+            "meta": {
+              "title": "合同调整与终止",
+              "icon": "lucide:file-diff",
+              "businessModule": "contractamendments"
+            }
+          },
+          {
+            "name": "SalesSaleshandoffs",
+            "path": "/business/sales/saleshandoffs",
+            "component": "/business/pages/saleshandoffs",
+            "meta": {
+              "title": "销售交接",
+              "icon": "lucide:hand-helping",
+              "businessModule": "saleshandoffs"
+            }
+          },
+          {
+            "name": "SalesContractFulfilment",
+            "path": "/business/sales/contract-fulfilment",
+            "component": "/business/pages/contract-fulfilment",
+            "meta": {
+              "title": "合同履约跟踪",
+              "icon": "lucide:clipboard-list",
+              "businessModule": "contracts"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salesinvoicing",
+        "path": "/business/sales/invoicing",
+        "redirect": "/business/sales/invoice-requests",
+        "meta": {
+          "title": "开票管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "SalesInvoiceRequests",
+            "path": "/business/sales/invoice-requests",
+            "component": "/business/pages/invoice-requests",
+            "meta": {
+              "title": "开票申请",
+              "icon": "lucide:receipt-text",
+              "businessModule": "invoices"
+            }
+          },
+          {
+            "name": "SalesInvoiceApprovals",
+            "path": "/business/sales/invoice-approvals",
+            "component": "/business/pages/invoice-approvals",
+            "meta": {
+              "title": "开票审批",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "invoices"
+            }
+          },
+          {
+            "name": "SalesInvoiceIssue",
+            "path": "/business/sales/invoice-issue",
+            "component": "/business/pages/invoice-issue",
+            "meta": {
+              "title": "开票登记",
+              "icon": "lucide:stamp",
+              "businessModule": "invoices"
+            }
+          },
+          {
+            "name": "SalesInvoiceProgress",
+            "path": "/business/sales/invoice-progress",
+            "component": "/business/pages/invoice-progress",
+            "meta": {
+              "title": "开票进度",
+              "icon": "lucide:list-checks",
+              "businessModule": "invoices"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salescollection-work",
+        "path": "/business/sales/collection-work",
+        "redirect": "/business/sales/collections",
+        "meta": {
+          "title": "回款管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businesscollections",
+            "path": "/business/sales/collections",
+            "component": "/business/pages/collections",
+            "meta": {
+              "title": "回款计划",
+              "icon": "lucide:calendar-clock",
+              "businessModule": "collections"
+            }
+          },
+          {
+            "name": "SalesCollectionLedger",
+            "path": "/business/sales/collection-ledger",
+            "component": "/business/pages/collection-ledger",
+            "meta": {
+              "title": "回款台账",
+              "icon": "lucide:book-open-check",
+              "businessModule": "collections"
+            }
+          },
+          {
+            "name": "SalesCollectionOverdue",
+            "path": "/business/sales/collection-overdue",
+            "component": "/business/pages/collection-overdue",
+            "meta": {
+              "title": "逾期催收",
+              "icon": "lucide:alarm-clock",
+              "businessModule": "collections"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Salesperformance",
+        "path": "/business/sales/performance",
+        "redirect": "/business/sales/salestargets",
+        "meta": {
+          "title": "目标与业绩",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businesssalestargets",
+            "path": "/business/sales/salestargets",
+            "component": "/business/pages/salestargets",
+            "meta": {
+              "title": "销售目标",
+              "icon": "lucide:target",
+              "businessModule": "salestargets"
+            }
+          },
+          {
+            "name": "SalesPerformanceReport",
+            "path": "/business/sales/performance-report",
+            "component": "/business/SalesPerformance",
+            "meta": {
+              "title": "销售业绩",
+              "icon": "lucide:chart-no-axes-combined",
+              "businessModule": "salestargets"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ProductDesign",
+    "path": "/business/product",
+    "redirect": "/business/product/productportfolio",
+    "meta": {
+      "title": "产品设计",
+      "icon": "lucide:panels-top-left",
+      "order": -65
+    },
+    "children": [
+      {
+        "name": "ProductGroupplanning",
+        "path": "/business/product/planning",
+        "redirect": "/business/product/productportfolio",
+        "meta": {
+          "title": "产品规划",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productproductportfolio",
+            "path": "/business/product/productportfolio",
+            "component": "/business/pages/productportfolio",
+            "meta": {
+              "title": "产品档案",
+              "icon": "lucide:panels-top-left",
+              "businessModule": "productportfolio"
+            }
+          },
+          {
+            "name": "Productproductroadmaps",
+            "path": "/business/product/productroadmaps",
+            "component": "/business/pages/productroadmaps",
+            "meta": {
+              "title": "产品路线图",
+              "icon": "lucide:route",
+              "businessModule": "productroadmaps"
+            }
+          }
+        ]
+      },
+      {
+        "name": "ProductGroupresearch",
+        "path": "/business/product/research",
+        "redirect": "/business/product/userresearch",
+        "meta": {
+          "title": "用户与市场研究",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productuserresearch",
+            "path": "/business/product/userresearch",
+            "component": "/business/pages/userresearch",
+            "meta": {
+              "title": "用户调研",
+              "icon": "lucide:users-round",
+              "businessModule": "userresearch"
+            }
+          },
+          {
+            "name": "Productcompetitoranalyses",
+            "path": "/business/product/competitoranalyses",
+            "component": "/business/pages/competitoranalyses",
+            "meta": {
+              "title": "竞品分析",
+              "icon": "lucide:scan-search",
+              "businessModule": "competitoranalyses"
+            }
+          }
+        ]
+      },
+      {
+        "name": "ProductGrouprequirementswork",
+        "path": "/business/product/requirements-work",
+        "redirect": "/business/product/productfeedback",
+        "meta": {
+          "title": "需求管理",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productproductfeedback",
+            "path": "/business/product/productfeedback",
+            "component": "/business/pages/productfeedback",
+            "meta": {
+              "title": "用户反馈",
+              "icon": "lucide:message-square-plus",
+              "businessModule": "productfeedback"
+            }
+          },
+          {
+            "name": "Businessrequirements",
+            "path": "/business/research/requirements",
+            "component": "/business/pages/requirements",
+            "meta": {
+              "title": "产品需求",
+              "icon": "lucide:lightbulb",
+              "businessModule": "requirements"
+            }
+          }
+        ]
+      },
+      {
+        "name": "ProductGroupdesign",
+        "path": "/business/product/design",
+        "redirect": "/business/product/productdocs",
+        "meta": {
+          "title": "方案与设计",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productproductdocs",
+            "path": "/business/product/productdocs",
+            "component": "/business/pages/productdocs",
+            "meta": {
+              "title": "需求文档（PRD）",
+              "icon": "lucide:file-text",
+              "businessModule": "productdocs"
+            }
+          },
+          {
+            "name": "Productproductprototypes",
+            "path": "/business/product/productprototypes",
+            "component": "/business/pages/productprototypes",
+            "meta": {
+              "title": "原型与交互",
+              "icon": "lucide:panels-top-left",
+              "businessModule": "productprototypes"
+            }
+          }
+        ]
+      },
+      {
+        "name": "ProductGroupreviews",
+        "path": "/business/product/reviews",
+        "redirect": "/business/product/productreviews",
+        "meta": {
+          "title": "评审与交接",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productproductreviews",
+            "path": "/business/product/productreviews",
+            "component": "/business/pages/productreviews",
+            "meta": {
+              "title": "方案评审",
+              "icon": "lucide:messages-square",
+              "businessModule": "productreviews"
+            }
+          },
+          {
+            "name": "Productproducthandoffs",
+            "path": "/business/product/producthandoffs",
+            "component": "/business/pages/producthandoffs",
+            "meta": {
+              "title": "研发交接",
+              "icon": "lucide:hand-helping",
+              "businessModule": "producthandoffs"
+            }
+          }
+        ]
+      },
+      {
+        "name": "ProductGrouplearning",
+        "path": "/business/product/learning",
+        "redirect": "/business/product/productexperiments",
+        "meta": {
+          "title": "验证与复盘",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Productproductexperiments",
+            "path": "/business/product/productexperiments",
+            "component": "/business/pages/productexperiments",
+            "meta": {
+              "title": "效果验证",
+              "icon": "lucide:flask-conical",
+              "businessModule": "productexperiments"
+            }
+          },
+          {
+            "name": "Productproductretrospectives",
+            "path": "/business/product/productretrospectives",
+            "component": "/business/pages/productretrospectives",
+            "meta": {
+              "title": "产品复盘",
+              "icon": "lucide:notebook-pen",
+              "businessModule": "productretrospectives"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Research",
+    "path": "/business/research",
+    "redirect": "/business/research/tasks",
+    "meta": {
+      "title": "研发管理",
+      "icon": "lucide:code",
+      "order": -60
+    },
+    "children": [
+      {
+        "name": "Researchplanning",
+        "path": "/business/research/planning",
+        "redirect": "/business/research/research-intake",
+        "meta": {
+          "title": "需求承接与迭代",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Researchresearch-intake",
+            "path": "/business/research/research-intake",
+            "component": "/business/pages/research-intake",
+            "meta": {
+              "title": "研发需求接收",
+              "icon": "lucide:inbox",
+              "businessModule": "producthandoffs"
+            }
+          },
+          {
+            "name": "Researchiterations",
+            "path": "/business/research/iterations",
+            "component": "/business/pages/iterations",
+            "meta": {
+              "title": "迭代计划",
+              "icon": "lucide:calendar-clock",
+              "businessModule": "iterations"
+            }
+          },
+          {
+            "name": "Researchiteration-board",
+            "path": "/business/research/iteration-board",
+            "component": "/business/pages/iteration-board",
+            "meta": {
+              "title": "迭代排期与看板",
+              "icon": "lucide:panels-top-left",
+              "businessModule": "iterations"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Researchengineering",
+        "path": "/business/research/engineering",
+        "redirect": "/business/research/techdesigns",
+        "meta": {
+          "title": "技术设计与开发",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Researchtechdesigns",
+            "path": "/business/research/techdesigns",
+            "component": "/business/pages/techdesigns",
+            "meta": {
+              "title": "技术设计与评审",
+              "icon": "lucide:network",
+              "businessModule": "techdesigns"
+            }
+          },
+          {
+            "name": "Businesstasks",
+            "path": "/business/research/tasks",
+            "component": "/business/pages/tasks",
+            "meta": {
+              "title": "研发任务",
+              "icon": "lucide:code-xml",
+              "businessModule": "tasks"
+            }
+          },
+          {
+            "name": "Researchcodereviews",
+            "path": "/business/research/codereviews",
+            "component": "/business/pages/codereviews",
+            "meta": {
+              "title": "代码评审记录",
+              "icon": "lucide:git-pull-request",
+              "businessModule": "codereviews"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Researchqualitywork",
+        "path": "/business/research/quality-work",
+        "redirect": "/business/research/testcases",
+        "meta": {
+          "title": "测试与质量",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businesstestcases",
+            "path": "/business/research/testcases",
+            "component": "/business/pages/testcases",
+            "meta": {
+              "title": "测试用例",
+              "icon": "lucide:list-checks",
+              "businessModule": "testcases"
+            }
+          },
+          {
+            "name": "Businesstestruns",
+            "path": "/business/research/testruns",
+            "component": "/business/pages/testruns",
+            "meta": {
+              "title": "测试执行",
+              "icon": "lucide:flask-conical",
+              "businessModule": "testruns"
+            }
+          },
+          {
+            "name": "Businessdefects",
+            "path": "/business/research/defects",
+            "component": "/business/pages/defects",
+            "meta": {
+              "title": "缺陷与回归",
+              "icon": "lucide:bug",
+              "businessModule": "defects"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Researchdelivery",
+        "path": "/business/research/delivery",
+        "redirect": "/business/research/buildruns",
+        "meta": {
+          "title": "构建与发布",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Researchbuildruns",
+            "path": "/business/research/buildruns",
+            "component": "/business/pages/buildruns",
+            "meta": {
+              "title": "构建与安全检查",
+              "icon": "lucide:blocks",
+              "businessModule": "buildruns"
+            }
+          },
+          {
+            "name": "Researchenvironments",
+            "path": "/business/research/environments",
+            "component": "/business/pages/environments",
+            "meta": {
+              "title": "环境配置",
+              "icon": "lucide:server-cog",
+              "businessModule": "environments"
+            }
+          },
+          {
+            "name": "Researchdeployments",
+            "path": "/business/research/deployments",
+            "component": "/business/pages/deployments",
+            "meta": {
+              "title": "部署与回滚记录",
+              "icon": "lucide:git-compare-arrows",
+              "businessModule": "deployments"
+            }
+          },
+          {
+            "name": "Businessreleases",
+            "path": "/business/research/releases",
+            "component": "/business/pages/releases",
+            "meta": {
+              "title": "版本发布",
+              "icon": "lucide:rocket",
+              "businessModule": "releases"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Researchimprovement",
+        "path": "/business/research/improvement",
+        "redirect": "/business/research/incidents",
+        "meta": {
+          "title": "故障与持续改进",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Researchincidents",
+            "path": "/business/research/incidents",
+            "component": "/business/pages/incidents",
+            "meta": {
+              "title": "线上故障",
+              "icon": "lucide:siren",
+              "businessModule": "incidents"
+            }
+          },
+          {
+            "name": "Researchtechdebts",
+            "path": "/business/research/techdebts",
+            "component": "/business/pages/techdebts",
+            "meta": {
+              "title": "技术债",
+              "icon": "lucide:wrench",
+              "businessModule": "techdebts"
+            }
+          },
+          {
+            "name": "Researchimprovements",
+            "path": "/business/research/improvements",
+            "component": "/business/pages/improvements",
+            "meta": {
+              "title": "研发改进",
+              "icon": "lucide:notebook-pen",
+              "businessModule": "improvements"
+            }
+          },
+          {
+            "name": "Researchengineering-metrics",
+            "path": "/business/research/engineering-metrics",
+            "component": "/business/pages/engineering-metrics",
+            "meta": {
+              "title": "研发效能分析",
+              "icon": "lucide:chart-no-axes-combined",
+              "businessModule": "tasks"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Delivery",
+    "path": "/business/delivery",
+    "redirect": "/business/delivery/projects",
+    "meta": {
+      "title": "项目交付",
+      "icon": "lucide:kanban",
+      "order": -50
+    },
+    "children": [
+      {
+        "name": "Deliveryexecutionwork",
+        "path": "/business/delivery/execution-work",
+        "redirect": "/business/delivery/projects",
+        "meta": {
+          "title": "项目执行",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "DeliveryProjects",
+            "path": "/business/delivery/projects",
+            "component": "/rbac/resources",
+            "meta": {
+              "title": "项目台账",
+              "icon": "lucide:notebook-tabs",
+              "resourceType": "project"
+            }
+          },
+          {
+            "name": "Businessprojectinitiations",
+            "path": "/business/delivery/projectinitiations",
+            "component": "/business/pages/projectinitiations",
+            "meta": {
+              "title": "项目立项",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "projectinitiations"
+            }
+          },
+          {
+            "name": "Businessmilestones",
+            "path": "/business/delivery/milestones",
+            "component": "/business/pages/milestones",
+            "meta": {
+              "title": "计划与里程碑",
+              "icon": "lucide:flag",
+              "businessModule": "milestones"
+            }
+          },
+          {
+            "name": "Businessdeliverytasks",
+            "path": "/business/delivery/deliverytasks",
+            "component": "/business/pages/deliverytasks",
+            "meta": {
+              "title": "交付任务",
+              "icon": "lucide:list-checks",
+              "businessModule": "deliverytasks"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Deliveryacceptancework",
+        "path": "/business/delivery/acceptance-work",
+        "redirect": "/business/delivery/acceptances",
+        "meta": {
+          "title": "交付验收",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessacceptances",
+            "path": "/business/delivery/acceptances",
+            "component": "/business/pages/acceptances",
+            "meta": {
+              "title": "交付与验收",
+              "icon": "lucide:package-check",
+              "businessModule": "acceptances"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Deliverycontrolwork",
+        "path": "/business/delivery/control-work",
+        "redirect": "/business/delivery/risks",
+        "meta": {
+          "title": "风险与变更",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessrisks",
+            "path": "/business/delivery/risks",
+            "component": "/business/pages/risks",
+            "meta": {
+              "title": "风险管理",
+              "icon": "lucide:triangle-alert",
+              "businessModule": "risks"
+            }
+          },
+          {
+            "name": "Businessdeliveryissues",
+            "path": "/business/delivery/deliveryissues",
+            "component": "/business/pages/deliveryissues",
+            "meta": {
+              "title": "交付问题",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "deliveryissues"
+            }
+          },
+          {
+            "name": "Businesschanges",
+            "path": "/business/delivery/changes",
+            "component": "/business/pages/changes",
+            "meta": {
+              "title": "变更管理",
+              "icon": "lucide:git-pull-request",
+              "businessModule": "changes"
+            }
+          }
+        ]
+      },
+      {
+        "name": "DeliveryClosing",
+        "path": "/business/delivery/closing-work",
+        "redirect": "/business/delivery/operationhandovers",
+        "meta": {
+          "title": "运维与结项",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Businessoperationhandovers",
+            "path": "/business/delivery/operationhandovers",
+            "component": "/business/pages/operationhandovers",
+            "meta": {
+              "title": "运维交接",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "operationhandovers"
+            }
+          },
+          {
+            "name": "Businessprojectcloseouts",
+            "path": "/business/delivery/projectcloseouts",
+            "component": "/business/pages/projectcloseouts",
+            "meta": {
+              "title": "结项与复盘",
+              "icon": "lucide:clipboard-check",
+              "businessModule": "projectcloseouts"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Finance",
+    "path": "/business/finance",
+    "redirect": "/business/finance/expenses",
+    "meta": {
+      "title": "财务管理",
+      "icon": "lucide:landmark",
+      "order": -40
+    },
+    "children": [
+      {
+        "name": "FinanceTransactions",
+        "path": "/business/finance/financetransactions",
+        "redirect": "/business/finance/expenses",
+        "meta": {
+          "title": "日常业务",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Financeexpenses",
+            "path": "/business/finance/expenses",
+            "component": "/finance/expenses",
+            "meta": {
+              "title": "费用报销",
+              "icon": "lucide:receipt"
+            }
+          },
+          {
+            "name": "Financeloans",
+            "path": "/business/finance/loans",
+            "component": "/finance/loans",
+            "meta": {
+              "title": "借款与备用金",
+              "icon": "lucide:hand-coins"
+            }
+          },
+          {
+            "name": "Financereceivables",
+            "path": "/business/finance/receivables",
+            "component": "/finance/receivables",
+            "meta": {
+              "title": "应收管理",
+              "icon": "lucide:banknote-arrow-down"
+            }
+          },
+          {
+            "name": "Financepayables",
+            "path": "/business/finance/payables",
+            "component": "/finance/payables",
+            "meta": {
+              "title": "应付管理",
+              "icon": "lucide:banknote-arrow-up"
+            }
+          },
+          {
+            "name": "Financepayments",
+            "path": "/business/finance/payments",
+            "component": "/finance/payments",
+            "meta": {
+              "title": "收付款与核销",
+              "icon": "lucide:arrow-left-right"
+            }
+          },
+          {
+            "name": "Financeinvoices",
+            "path": "/business/finance/invoices",
+            "component": "/finance/invoices",
+            "meta": {
+              "title": "进销项发票",
+              "icon": "lucide:receipt-text"
+            }
+          }
+        ]
+      },
+      {
+        "name": "FinanceAccounting",
+        "path": "/business/finance/financeaccounting",
+        "redirect": "/business/finance/budgets",
+        "meta": {
+          "title": "核算与控制",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Financebudgets",
+            "path": "/business/finance/budgets",
+            "component": "/finance/budgets",
+            "meta": {
+              "title": "预算控制",
+              "icon": "lucide:chart-pie"
+            }
+          },
+          {
+            "name": "Financejournals",
+            "path": "/business/finance/journals",
+            "component": "/finance/journals",
+            "meta": {
+              "title": "会计凭证",
+              "icon": "lucide:notebook-pen"
+            }
+          },
+          {
+            "name": "Financestatements",
+            "path": "/business/finance/statements",
+            "component": "/finance/statements",
+            "meta": {
+              "title": "银行对账",
+              "icon": "lucide:list-checks"
+            }
+          },
+          {
+            "name": "Financeperiods",
+            "path": "/business/finance/periods",
+            "component": "/finance/periods",
+            "meta": {
+              "title": "会计期间",
+              "icon": "lucide:calendar-range"
+            }
+          },
+          {
+            "name": "Financereports",
+            "path": "/business/finance/reports",
+            "component": "/finance/reports",
+            "meta": {
+              "title": "账簿与财务报表",
+              "icon": "lucide:chart-no-axes-combined"
+            }
+          }
+        ]
+      },
+      {
+        "name": "FinanceMasters",
+        "path": "/business/finance/financemasters",
+        "redirect": "/business/finance/partners",
+        "meta": {
+          "title": "基础资料",
+          "icon": "lucide:folder"
+        },
+        "children": [
+          {
+            "name": "Financepartners",
+            "path": "/business/finance/partners",
+            "component": "/finance/partners",
+            "meta": {
+              "title": "往来单位",
+              "icon": "lucide:handshake"
+            }
+          },
+          {
+            "name": "Financeaccounts",
+            "path": "/business/finance/accounts",
+            "component": "/finance/accounts",
+            "meta": {
+              "title": "资金账户",
+              "icon": "lucide:landmark"
+            }
+          },
+          {
+            "name": "Financesubjects",
+            "path": "/business/finance/subjects",
+            "component": "/finance/subjects",
+            "meta": {
+              "title": "会计科目",
+              "icon": "lucide:list-tree"
+            }
+          }
+        ]
       }
     ]
   },
@@ -565,7 +1902,9 @@
       "title": "系统管理",
       "icon": "lucide:settings",
       "order": 100,
-      "authority": ["super"]
+      "authority": [
+        "super"
+      ]
     },
     "children": [
       {
@@ -574,8 +1913,10 @@
         "component": "/rbac/users",
         "meta": {
           "title": "账号管理",
-          "icon": "lucide:user-round",
-          "authority": ["super"]
+          "icon": "lucide:folder",
+          "authority": [
+            "super"
+          ]
         }
       },
       {
@@ -584,8 +1925,10 @@
         "component": "/rbac/depts",
         "meta": {
           "title": "权限部门",
-          "icon": "lucide:network",
-          "authority": ["super"]
+          "icon": "lucide:folder",
+          "authority": [
+            "super"
+          ]
         }
       },
       {
@@ -594,8 +1937,10 @@
         "component": "/rbac/roles",
         "meta": {
           "title": "角色权限",
-          "icon": "lucide:shield-check",
-          "authority": ["super"]
+          "icon": "lucide:folder",
+          "authority": [
+            "super"
+          ]
         }
       },
       {
@@ -604,8 +1949,10 @@
         "component": "/rbac/grants",
         "meta": {
           "title": "资源授权",
-          "icon": "lucide:key-round",
-          "authority": ["super"]
+          "icon": "lucide:folder",
+          "authority": [
+            "super"
+          ]
         }
       },
       {
@@ -614,8 +1961,10 @@
         "component": "/rbac/audit",
         "meta": {
           "title": "审计记录",
-          "icon": "lucide:scroll-text",
-          "authority": ["super"]
+          "icon": "lucide:folder",
+          "authority": [
+            "super"
+          ]
         }
       }
     ]
@@ -647,7 +1996,9 @@
       "title": "历史入口",
       "hideInMenu": true,
       "hideInTab": true,
-      "authority": ["super"]
+      "authority": [
+        "super"
+      ]
     }
   },
   {
@@ -658,7 +2009,9 @@
       "title": "历史入口",
       "hideInMenu": true,
       "hideInTab": true,
-      "authority": ["super"]
+      "authority": [
+        "super"
+      ]
     }
   },
   {
@@ -687,6 +2040,46 @@
     "redirect": "/workbench",
     "meta": {
       "title": "历史入口",
+      "hideInMenu": true,
+      "hideInTab": true
+    }
+  },
+  {
+    "name": "LegacySalesCustomers",
+    "path": "/business/sales/customers",
+    "redirect": "/business/customer/customers",
+    "meta": {
+      "title": "客户档案",
+      "hideInMenu": true,
+      "hideInTab": true
+    }
+  },
+  {
+    "name": "LegacySalesCustomerWork",
+    "path": "/business/sales/customer-work",
+    "redirect": "/business/sales/leads",
+    "meta": {
+      "title": "销售过程",
+      "hideInMenu": true,
+      "hideInTab": true
+    }
+  },
+  {
+    "name": "Salescommercialwork",
+    "path": "/business/sales/commercial-work",
+    "redirect": "/business/sales/quotes",
+    "meta": {
+      "title": "销售管理",
+      "hideInMenu": true,
+      "hideInTab": true
+    }
+  },
+  {
+    "name": "Salespaymentwork",
+    "path": "/business/sales/payment-work",
+    "redirect": "/business/sales/collections",
+    "meta": {
+      "title": "销售管理",
       "hideInMenu": true,
       "hideInTab": true
     }

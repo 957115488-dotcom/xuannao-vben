@@ -1,0 +1,68 @@
+{
+  "fromVersion": 5,
+  "fromFingerprint": "ee74736ecc62923e099f6872261abc89785ddb369713184d41ad0c6570414dff",
+  "toVersion": 6,
+  "toFingerprint": "c08f58a990084f501809e16f6e9cd2f6804df7a04d94920562978c0904835c69",
+  "columns": [
+    {
+      "table": "biz_competitoranalyses",
+      "name": "ourVersion",
+      "column": "our_version",
+      "kind": "string",
+      "sql": "VARCHAR(200)"
+    },
+    {
+      "table": "biz_competitoranalyses",
+      "name": "competitorVersion",
+      "column": "competitor_version",
+      "kind": "string",
+      "sql": "VARCHAR(200)"
+    }
+  ],
+  "tables": [
+    {
+      "name": "biz_competitoranalyses_comparison_rows",
+      "path": "biz_competitoranalyses.comparisonRows",
+      "parent": "biz_competitoranalyses",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "dimension",
+          "column": "dimension",
+          "kind": "string",
+          "sql": "VARCHAR(80)",
+          "empty": true
+        },
+        {
+          "name": "ours",
+          "column": "ours",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "theirs",
+          "column": "theirs",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "ourEvidence",
+          "column": "our_evidence",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "theirEvidence",
+          "column": "their_evidence",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        }
+      ],
+      "children": []
+    }
+  ]
+}

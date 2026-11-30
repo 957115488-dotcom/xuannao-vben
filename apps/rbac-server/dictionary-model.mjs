@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { nextId } from './snowflake.mjs';
 
 export const CONTRACT_TYPE_DICTIONARY = 'contract_type';
 
@@ -63,7 +63,7 @@ export function migrateDictionaries(store) {
             .prepare(
               'INSERT INTO data_dictionary_items (id,tenant_id,dict_type,item_value,item_label,sort_order,enabled,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
             )
-            .run(randomUUID(), tenantId, type, item.value, item.label, (index + 1) * 10, 1, now, now);
+            .run(nextId(), tenantId, type, item.value, item.label, (index + 1) * 10, 1, now, now);
         });
       }
       store.db.prepare('INSERT INTO module_migrations(id) VALUES (?)').run(marker);

@@ -1,5 +1,5 @@
 .business-page {
-  padding: 14px 18px;
+  padding: 8px 18px 14px;
   max-width: 1800px;
   margin: 0 auto;
   color: var(--el-text-color-primary);
@@ -9,9 +9,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 8px 0;
+  padding: 0;
   color: var(--el-text-color-primary);
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .business-eyebrow {
   letter-spacing: 0.12em;
@@ -20,7 +20,8 @@
   margin: 0 0 6px;
 }
 .business-hero h1 {
-  font-size: 21px;
+  font-size: 20px;
+  line-height: 28px;
   font-weight: 650;
   margin: 0 0 4px;
 }
@@ -73,7 +74,7 @@
   display: block;
   padding: 16px;
   border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--el-bg-color-overlay);
 }
 .business-card h3 {
@@ -168,10 +169,24 @@
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
-.work-row { display: block; padding: 10px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
-.work-row strong { display: block; font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
-.work-row small { color: var(--el-text-color-secondary); font-size: 12px; }
-.work-row:hover strong { color: var(--el-color-primary); }
+.work-row {
+  display: block;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.work-row strong {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.work-row small {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+.work-row:hover strong {
+  color: var(--el-color-primary);
+}
 @media (max-width: 1100px) {
   .business-grid,
   .business-shortcuts,

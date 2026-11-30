@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { actionIcons } from '#/components/people-office/icons';
+import ElDialog from '#/components/people-office/PeopleOfficeDialog';
+import ElTable from '#/components/dense-table/DenseTable.vue';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import { computed, onMounted, ref } from 'vue';
 import {
   ElButton,
-  ElDialog,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -10,8 +13,6 @@ import {
   ElMessage,
   ElOption,
   ElSelect,
-  ElTable,
-  ElTableColumn,
   ElTag,
   ElTree,
   ElTreeSelect,
@@ -22,6 +23,7 @@ import { hrApi, hrFieldLabels } from '#/api/hr';
 import type { HrRow } from '#/api/hr';
 import RbacPage from '../rbac/RbacPage.vue';
 import { compareText } from './table-sort';
+import { departmentDisplayRow } from './department-display';
 import { downloadXlsx, type ExcelCellValue } from './xlsx';
 
 interface DepartmentNode extends HrRow {
@@ -205,9 +207,9 @@ async function refresh() {
       loadPage((page) => hrApi.list('job-grade', { page })),
     ]);
     context.value = loadedContext;
-    departmentRows.value = departments;
-    employeeRows.value = employees;
-    gradeRows.value = grades;
+    departmentRows.value = departments.map(row => departmentDisplayRow(row, loadedContext.depts));
+    employeeRows.value = employees.map(row => departmentDisplayRow(row, loadedContext.depts));
+    gradeRows.value = grades.map(row => departmentDisplayRow(row, loadedContext.depts));
     if (!selectedDepartmentName.value)
       selectedDepartmentName.value = departmentTree.value[0]?.name || '';
     if (!selectedPositionName.value)
@@ -336,11 +338,11 @@ onMounted(refresh);
     @refresh="refresh"
   >
     <template #actions>
-      <ElButton v-if="canExport" @click="exportRows">导出数据</ElButton>
-      <ElButton v-if="canCreate" type="primary" @click="openPositionEditor">
+      <ElButton :icon="actionIcons.download" v-if="canExport" @click="exportRows">导出数据</ElButton>
+      <ElButton :icon="actionIcons.add" v-if="canCreate" type="primary" @click="openPositionEditor">
         新增岗位
       </ElButton>
-      <ElButton v-if="canCreate" @click="editGrade()">
+      <ElButton :icon="actionIcons.add" v-if="canCreate" @click="editGrade()">
         新增职级
       </ElButton>
     </template>
@@ -350,7 +352,7 @@ onMounted(refresh);
         <header class="job-grade-panel-header">
           <span>部门结构</span>
           <span class="job-grade-summary-pill">
-            {{ departmentTree.length }} 个部门
+            {{ departmentRows.filter(row => row.status !== 'inactive').length }} 个部门
           </span>
         </header>
         <ElTree
@@ -416,7 +418,7 @@ onMounted(refresh);
             {{ selectedGrades.length }} 个职级
           </span>
         </header>
-        <ElTable
+        <ElTable table-key="job-grade-1"
           :data="selectedGrades"
           border
           class="grade-table"
@@ -425,8 +427,8 @@ onMounted(refresh);
           stripe
           empty-text="当前岗位暂无职级"
         >
-          <ElTableColumn prop="code" label="职级编码" width="120" sortable />
-          <ElTableColumn prop="category" label="类型" min-width="110" sortable />
+          <ElTableColumn prop="code" :filter-options="[...new Set(selectedGrades.map(g => g.code))]" filter-kind="select" label="职级编码" width="120" sortable />
+          <ElTableColumn prop="category" :filter-options="jobGradeCategories" filter-kind="select" label="类型" min-width="110" sortable />
           <ElTableColumn
             prop="salaryBand"
             label="薪资带宽"
@@ -441,7 +443,7 @@ onMounted(refresh);
             show-overflow-tooltip
           />
           <ElTableColumn
-            label="状态"
+            :sort-labels="{active:'启用',inactive:'停用'}" label="状态"
             prop="status"
             width="90"
             sortable
@@ -459,12 +461,12 @@ onMounted(refresh);
               </ElTag>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="操作" width="80" fixed="right">
+          <ElTableColumn v-if="selectedGrades.some(canEdit)" label="操作" width="80" fixed="right">
             <template #default="{ row }">
-              <ElButton
+              <ElButton :icon="actionIcons.edit"
                 link
                 type="primary"
-                :disabled="!canEdit(row as HrRow)"
+                v-if="canEdit(row as HrRow)"
                 @click="editGrade(row as HrRow)"
               >
                 编辑
@@ -599,7 +601,7 @@ onMounted(refresh);
         </ElForm>
         <template #footer>
           <ElButton @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" :loading="saving" @click="saveGrade">
+          <ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="saveGrade">
             保存
           </ElButton>
         </template>

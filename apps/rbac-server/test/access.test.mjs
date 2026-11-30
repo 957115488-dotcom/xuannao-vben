@@ -12,7 +12,7 @@ test('RBAC + row scope + instance grants + field enforcement', async t => {
   const runtime = fileURLToPath(new URL('../../../.rbac-runtime/tests/', import.meta.url));
   mkdirSync(runtime, { recursive: true });
   const dbPath = `${runtime}${randomUUID()}.sqlite`;
-  const { server, store } = createApp({ dbPath });
+  const { server, store } = createApp({ testFixtures: true, dbPath });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = async (path, { token, method = 'GET', data, cookie, origin } = {}) => {
@@ -31,11 +31,11 @@ test('RBAC + row scope + instance grants + field enforcement', async t => {
   });
   await t.test('legacy demo passwords are upgraded and new passwords require strength', async () => {
     const legacyPath = `${runtime}${randomUUID()}.sqlite`;
-    const legacyStore = openStore(legacyPath);
+    const legacyStore = openStore(legacyPath, { testFixtures: true });
     const legacyUser = legacyStore.load().users.find(u => u.id === 'u-jack');
     legacyStore.put('users', { ...legacyUser, passwordHash: hashPassword('123456') });
     legacyStore.close();
-    const upgradedStore = openStore(legacyPath);
+    const upgradedStore = openStore(legacyPath, { testFixtures: true });
     const upgradedUser = upgradedStore.load().users.find(u => u.id === 'u-jack');
     assert.equal(verifyPassword('Vben#2026!', upgradedUser.passwordHash), true);
     upgradedStore.close();
@@ -44,7 +44,7 @@ test('RBAC + row scope + instance grants + field enforcement', async t => {
     assert.equal(store.load().users.some(u => u.username === 'weak-password'), false);
   });
   await t.test('login rate limits survive process restarts', async () => {
-    const first = createApp({ dbPath });
+    const first = createApp({ testFixtures: true, dbPath });
     first.server.listen(0, '127.0.0.1'); await once(first.server, 'listening');
     const firstBase = `http://127.0.0.1:${first.server.address().port}`;
     for (let index = 0; index < 8; index += 1) {
@@ -52,7 +52,7 @@ test('RBAC + row scope + instance grants + field enforcement', async t => {
       assert.equal(response.status, 401);
     }
     first.server.closeAllConnections(); await new Promise(resolve => first.server.close(resolve)); first.store.close();
-    const second = createApp({ dbPath });
+    const second = createApp({ testFixtures: true, dbPath });
     second.server.listen(0, '127.0.0.1'); await once(second.server, 'listening');
     const response = await fetch(`http://127.0.0.1:${second.server.address().port}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'rate-limit-user', password: 'wrong' }) });
     assert.equal(response.status, 429);

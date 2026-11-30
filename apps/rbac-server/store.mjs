@@ -19,7 +19,7 @@ export function verifyPassword(password, stored) {
   const expected = Buffer.from(hash, 'hex');
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
-export function openStore(path) {
+export function openStore(path, { testFixtures = false } = {}) {
   const config = databaseConfig();
   if (!path && config.storage === 'mysql') return openMysqlStore(config.mysql);
   if (!path && config.storage !== 'sqlite') throw new Error('Unknown RBAC_STORAGE');
@@ -38,7 +38,10 @@ export function openStore(path) {
   const remove = (table, id) => { if (!tables.includes(table)) throw new Error('Invalid table'); db.prepare(`DELETE FROM ${table} WHERE id=?`).run(id); };
   const audit = (user, action, target, detail = '') => db.prepare('INSERT INTO audit(time,tenantId,actor,action,target,detail) VALUES (?,?,?,?,?,?)').run(new Date().toISOString(), user.tenantId, user.username, action, target, detail);
   const transaction = fn => { db.exec('BEGIN IMMEDIATE'); try { const result = fn(); db.exec('COMMIT'); return result; } catch (e) { db.exec('ROLLBACK'); throw e; } };
-  if (!db.prepare('SELECT id FROM users LIMIT 1').get()) transaction(() => seed(put));
+  if (!db.prepare('SELECT id FROM users LIMIT 1').get()) {
+    if (path !== ':memory:' && !testFixtures) { db.close(); throw new Error('数据库尚未初始化：请创建真实管理员；正式数据库不会自动生成演示账号或业务数据'); }
+    transaction(() => seed(put));
+  }
   transaction(() => {
     for (const row of db.prepare('SELECT doc FROM users').all()) {
       const user = JSON.parse(row.doc);
@@ -47,13 +50,13 @@ export function openStore(path) {
       }
     }
   });
-  return { db, load, put, remove, audit, transaction, storage: 'sqlite', close: () => db.close() };
+  return { db, load, put, remove, audit, transaction, demoMode: path === ':memory:' || testFixtures, storage: 'sqlite', close: () => db.close() };
 }
 function seed(put) {
   const tenantId = 'demo-company';
   const depts = [{ id: 'company', name: '玄脑科技', parentId: '' }, { id: 'sales', name: '销售部', parentId: 'company' }, { id: 'sales-east', name: '华东销售组', parentId: 'sales' }, { id: 'finance', name: '财务部', parentId: 'company' }];
   depts.forEach(d => put('depts', { ...d, tenantId }));
-  const staffFields = Object.fromEntries(FIELDS.map(f => [f, { read: ['email', 'cost'].includes(f) ? 'hidden' : f === 'phone' ? 'mask' : 'full', write: ['name', 'status', 'notes'].includes(f) }]));
+  const staffFields = Object.fromEntries(FIELDS.map(f => [f, { read: ['email', 'cost', 'contacts'].includes(f) ? 'hidden' : f === 'phone' ? 'mask' : 'full', write: ['name', 'status', 'notes'].includes(f) }]));
   const managerFields = Object.fromEntries(FIELDS.map(f => [f, { read: f === 'cost' ? 'hidden' : 'full', write: !['cost', 'deptId', 'ownerId'].includes(f) }]));
   const policies = (scope, actions, fields) => Object.fromEntries(TYPES.map(t => [t, { scope, actions, fields, deptIds: [] }]));
   put('roles', { id: 'super', tenantId, name: '系统管理员', enabled: true, system: true, description: '管理角色、用户、授权和所有数据；内置角色不可修改', policies: policies('all', ['read', 'create', 'update', 'delete', 'export'], fullFields()) });

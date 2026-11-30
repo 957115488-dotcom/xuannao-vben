@@ -1,0 +1,1831 @@
+{
+  "fromVersion": 2,
+  "fromFingerprint": "96794d6710d914b8822a85394341ab9b13f4ac350aa75b89ac90986275e756c5",
+  "toVersion": 3,
+  "toFingerprint": "f1c8a343deb799c8355d756bc548f5e61316df025696a0e564a0ed4cc2cf073a",
+  "columns": [
+    {
+      "table": "customers",
+      "name": "customerPhase",
+      "column": "customer_phase",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "region",
+      "column": "region",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "taxNo",
+      "column": "tax_no",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "address",
+      "column": "address",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "website",
+      "column": "website",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "customerTags",
+      "column": "customer_tags",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "customers",
+      "name": "nextReviewDate",
+      "column": "next_review_date",
+      "kind": "date",
+      "sql": "DATE"
+    },
+    {
+      "table": "customers",
+      "name": "customerPool",
+      "column": "customer_pool",
+      "kind": "string",
+      "sql": "VARCHAR(32)"
+    },
+    {
+      "table": "customers",
+      "name": "customerRevision",
+      "column": "customer_revision",
+      "kind": "number",
+      "sql": "DECIMAL(24,6)"
+    },
+    {
+      "table": "customers_contacts",
+      "name": "position",
+      "column": "position",
+      "kind": "string",
+      "sql": "VARCHAR(255)"
+    },
+    {
+      "table": "biz_supplies",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_supplies",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_handovers",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_handovers",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_assets",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_assets",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_rooms",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_rooms",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_suppliers",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_suppliers",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_sealregister",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_sealregister",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_purchases",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_purchases",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_meetings",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_meetings",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_services",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_services",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_officecontracts",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_officecontracts",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_payments",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_payments",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_officedocuments",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_officedocuments",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_seals",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_seals",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_contracts",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_contracts",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "competitor",
+      "column": "competitor",
+      "kind": "string",
+      "sql": "TEXT"
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "decisionProcess",
+      "column": "decision_process",
+      "kind": "string",
+      "sql": "TEXT"
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "winProbability",
+      "column": "win_probability",
+      "kind": "number",
+      "sql": "DECIMAL(24,6)"
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "leadId",
+      "column": "lead_id",
+      "kind": "string",
+      "sql": "BIGINT UNSIGNED",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_opportunities",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_quotes",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_quotes",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_requisitions",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_requisitions",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_collections",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_collections",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_requirements",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_requirements",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_milestones",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_milestones",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_risks",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_risks",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_invoices",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_invoices",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_budgets",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_budgets",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_tasks",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_tasks",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_releases",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_releases",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_testcases",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_testcases",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_testruns",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_testruns",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_defects",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_defects",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_acceptances",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_acceptances",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_changes",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_changes",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_deliverytasks",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_deliverytasks",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    },
+    {
+      "table": "biz_contractamendments",
+      "name": "requestId",
+      "column": "request_id",
+      "kind": "string",
+      "sql": "VARCHAR(64)",
+      "emptyAsNull": true
+    },
+    {
+      "table": "biz_contractamendments",
+      "name": "requestHash",
+      "column": "request_hash",
+      "kind": "string",
+      "sql": "CHAR(64)"
+    }
+  ],
+  "tables": [
+    {
+      "name": "customers_assignments",
+      "path": "customer.customerAssignments",
+      "parent": "customers",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "fromName",
+          "column": "from_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "toName",
+          "column": "to_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "reason",
+          "column": "reason",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_leads",
+      "path": "biz_leads",
+      "fields": [
+        {
+          "name": "tenantId",
+          "column": "tenant_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "ownerId",
+          "column": "owner_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "deptId",
+          "column": "dept_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "createdAt",
+          "column": "created_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "createdBy",
+          "column": "created_by",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "assigneeId",
+          "column": "assignee_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "version",
+          "column": "version",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "updatedAt",
+          "column": "updated_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "companyName",
+          "column": "company_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "contactName",
+          "column": "contact_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "contactPhone",
+          "column": "contact_phone",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "contactEmail",
+          "column": "contact_email",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "source",
+          "column": "source",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "need",
+          "column": "need",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "amount",
+          "column": "amount",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "dueDate",
+          "column": "due_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "nextFollowUpDate",
+          "column": "next_follow_up_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "priority",
+          "column": "priority",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "invalidReason",
+          "column": "invalid_reason",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "convertedCustomerId",
+          "column": "converted_customer_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "convertedOpportunityId",
+          "column": "converted_opportunity_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "requestId",
+          "column": "request_id",
+          "kind": "string",
+          "sql": "VARCHAR(64)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "requestHash",
+          "column": "request_hash",
+          "kind": "string",
+          "sql": "CHAR(64)"
+        }
+      ],
+      "children": [
+        {
+          "name": "files",
+          "table": "biz_leads_files",
+          "kind": "array"
+        },
+        {
+          "name": "memberIds",
+          "table": "biz_leads_member_ids",
+          "kind": "array"
+        },
+        {
+          "name": "history",
+          "table": "biz_leads_history",
+          "kind": "array"
+        },
+        {
+          "name": "assignmentHistory",
+          "table": "biz_leads_assignment_history",
+          "kind": "array"
+        }
+      ]
+    },
+    {
+      "name": "biz_leads_files",
+      "path": "biz_leads.files",
+      "parent": "biz_leads",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "id",
+          "column": "id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "size",
+          "column": "size",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "fileId",
+          "column": "file_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_leads_member_ids",
+      "path": "biz_leads.memberIds",
+      "parent": "biz_leads",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "value",
+          "column": "item_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_leads_history",
+      "path": "biz_leads.history",
+      "parent": "biz_leads",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_leads_assignment_history",
+      "path": "biz_leads.assignmentHistory",
+      "parent": "biz_leads",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "from",
+          "column": "from",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "to",
+          "column": "to",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "fromName",
+          "column": "from_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "toName",
+          "column": "to_name",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salesactivities",
+      "path": "biz_salesactivities",
+      "fields": [
+        {
+          "name": "tenantId",
+          "column": "tenant_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "ownerId",
+          "column": "owner_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "deptId",
+          "column": "dept_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "createdAt",
+          "column": "created_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "createdBy",
+          "column": "created_by",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "assigneeId",
+          "column": "assignee_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "version",
+          "column": "version",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "updatedAt",
+          "column": "updated_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "customerId",
+          "column": "customer_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "leadId",
+          "column": "lead_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "opportunityId",
+          "column": "opportunity_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "activityType",
+          "column": "activity_type",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "contactName",
+          "column": "contact_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "dueDate",
+          "column": "due_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "location",
+          "column": "location",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "objective",
+          "column": "objective",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "outcome",
+          "column": "outcome",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "nextAction",
+          "column": "next_action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "nextFollowUpDate",
+          "column": "next_follow_up_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "actualHours",
+          "column": "actual_hours",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "completedAt",
+          "column": "completed_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "requestId",
+          "column": "request_id",
+          "kind": "string",
+          "sql": "VARCHAR(64)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "requestHash",
+          "column": "request_hash",
+          "kind": "string",
+          "sql": "CHAR(64)"
+        }
+      ],
+      "children": [
+        {
+          "name": "files",
+          "table": "biz_salesactivities_files",
+          "kind": "array"
+        },
+        {
+          "name": "memberIds",
+          "table": "biz_salesactivities_member_ids",
+          "kind": "array"
+        },
+        {
+          "name": "history",
+          "table": "biz_salesactivities_history",
+          "kind": "array"
+        },
+        {
+          "name": "assignmentHistory",
+          "table": "biz_salesactivities_assignment_history",
+          "kind": "array"
+        }
+      ]
+    },
+    {
+      "name": "biz_salesactivities_files",
+      "path": "biz_salesactivities.files",
+      "parent": "biz_salesactivities",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "id",
+          "column": "id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "size",
+          "column": "size",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "fileId",
+          "column": "file_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salesactivities_member_ids",
+      "path": "biz_salesactivities.memberIds",
+      "parent": "biz_salesactivities",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "value",
+          "column": "item_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salesactivities_history",
+      "path": "biz_salesactivities.history",
+      "parent": "biz_salesactivities",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salesactivities_assignment_history",
+      "path": "biz_salesactivities.assignmentHistory",
+      "parent": "biz_salesactivities",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "from",
+          "column": "from",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "to",
+          "column": "to",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "fromName",
+          "column": "from_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "toName",
+          "column": "to_name",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_customercare",
+      "path": "biz_customercare",
+      "fields": [
+        {
+          "name": "tenantId",
+          "column": "tenant_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "ownerId",
+          "column": "owner_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "deptId",
+          "column": "dept_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "createdAt",
+          "column": "created_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "createdBy",
+          "column": "created_by",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "assigneeId",
+          "column": "assignee_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "version",
+          "column": "version",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "updatedAt",
+          "column": "updated_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "customerId",
+          "column": "customer_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "contractId",
+          "column": "contract_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "category",
+          "column": "category",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "priority",
+          "column": "priority",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "contactName",
+          "column": "contact_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "dueDate",
+          "column": "due_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "request",
+          "column": "request",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "resolution",
+          "column": "resolution",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "satisfaction",
+          "column": "satisfaction",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "nextFollowUpDate",
+          "column": "next_follow_up_date",
+          "kind": "date",
+          "sql": "DATE"
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "requestId",
+          "column": "request_id",
+          "kind": "string",
+          "sql": "VARCHAR(64)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "requestHash",
+          "column": "request_hash",
+          "kind": "string",
+          "sql": "CHAR(64)"
+        }
+      ],
+      "children": [
+        {
+          "name": "files",
+          "table": "biz_customercare_files",
+          "kind": "array"
+        },
+        {
+          "name": "memberIds",
+          "table": "biz_customercare_member_ids",
+          "kind": "array"
+        },
+        {
+          "name": "history",
+          "table": "biz_customercare_history",
+          "kind": "array"
+        },
+        {
+          "name": "assignmentHistory",
+          "table": "biz_customercare_assignment_history",
+          "kind": "array"
+        }
+      ]
+    },
+    {
+      "name": "biz_customercare_files",
+      "path": "biz_customercare.files",
+      "parent": "biz_customercare",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "id",
+          "column": "id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "size",
+          "column": "size",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "fileId",
+          "column": "file_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_customercare_member_ids",
+      "path": "biz_customercare.memberIds",
+      "parent": "biz_customercare",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "value",
+          "column": "item_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_customercare_history",
+      "path": "biz_customercare.history",
+      "parent": "biz_customercare",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_customercare_assignment_history",
+      "path": "biz_customercare.assignmentHistory",
+      "parent": "biz_customercare",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "from",
+          "column": "from",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "to",
+          "column": "to",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "fromName",
+          "column": "from_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "toName",
+          "column": "to_name",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salestargets",
+      "path": "biz_salestargets",
+      "fields": [
+        {
+          "name": "tenantId",
+          "column": "tenant_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "ownerId",
+          "column": "owner_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "deptId",
+          "column": "dept_id",
+          "kind": "string",
+          "sql": "BIGINT UNSIGNED",
+          "emptyAsNull": true
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "createdAt",
+          "column": "created_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "createdBy",
+          "column": "created_by",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "assigneeId",
+          "column": "assignee_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "version",
+          "column": "version",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "updatedAt",
+          "column": "updated_at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "period",
+          "column": "period",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "targetAmount",
+          "column": "target_amount",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "visitTarget",
+          "column": "visit_target",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "requestId",
+          "column": "request_id",
+          "kind": "string",
+          "sql": "VARCHAR(64)",
+          "emptyAsNull": true
+        },
+        {
+          "name": "requestHash",
+          "column": "request_hash",
+          "kind": "string",
+          "sql": "CHAR(64)"
+        }
+      ],
+      "children": [
+        {
+          "name": "files",
+          "table": "biz_salestargets_files",
+          "kind": "array"
+        },
+        {
+          "name": "memberIds",
+          "table": "biz_salestargets_member_ids",
+          "kind": "array"
+        },
+        {
+          "name": "history",
+          "table": "biz_salestargets_history",
+          "kind": "array"
+        },
+        {
+          "name": "assignmentHistory",
+          "table": "biz_salestargets_assignment_history",
+          "kind": "array"
+        }
+      ]
+    },
+    {
+      "name": "biz_salestargets_files",
+      "path": "biz_salestargets.files",
+      "parent": "biz_salestargets",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "id",
+          "column": "id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "kind": "string",
+          "sql": "VARCHAR(255)"
+        },
+        {
+          "name": "size",
+          "column": "size",
+          "kind": "number",
+          "sql": "DECIMAL(24,6)"
+        },
+        {
+          "name": "fileId",
+          "column": "file_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)",
+          "emptyAsNull": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salestargets_member_ids",
+      "path": "biz_salestargets.memberIds",
+      "parent": "biz_salestargets",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "value",
+          "column": "item_id",
+          "kind": "string",
+          "sql": "VARCHAR(191)"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salestargets_history",
+      "path": "biz_salestargets.history",
+      "parent": "biz_salestargets",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "action",
+          "column": "action",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "note",
+          "column": "note",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "biz_salestargets_assignment_history",
+      "path": "biz_salestargets.assignmentHistory",
+      "parent": "biz_salestargets",
+      "collection": "array",
+      "fields": [
+        {
+          "name": "at",
+          "column": "at",
+          "kind": "iso",
+          "sql": "DATETIME(3)"
+        },
+        {
+          "name": "actor",
+          "column": "actor",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "from",
+          "column": "from",
+          "kind": "string",
+          "sql": "TEXT",
+          "empty": true
+        },
+        {
+          "name": "to",
+          "column": "to",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "fromName",
+          "column": "from_name",
+          "kind": "string",
+          "sql": "TEXT"
+        },
+        {
+          "name": "toName",
+          "column": "to_name",
+          "kind": "string",
+          "sql": "TEXT"
+        }
+      ],
+      "children": []
+    }
+  ]
+}

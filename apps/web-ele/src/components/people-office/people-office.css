@@ -1,0 +1,230 @@
+/* Enterprise pages reuse the approved People and Office shell. */
+.rbac-page.people-office-page {
+  padding-top: 8px;
+}
+.rbac-page.people-office-page .page-heading {
+  margin-bottom: 8px;
+  min-height: 32px;
+}
+.rbac-page.people-office-page h1 { margin: 0; font-size: 20px; line-height: 28px; letter-spacing: .02em; }
+.rbac-page.people-office-page .main-card {
+  border-radius: 12px;
+  border-color: var(--el-border-color-lighter);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 2%);
+}
+.rbac-page.people-office-page .main-card > .el-card__body { padding: 12px 16px; }
+.people-office-page .el-button, .people-office-dialog .el-button { border-radius: 7px; }
+.people-office-page .el-button.is-link, .people-office-dialog .el-button.is-link { border-radius: 4px; }
+.people-office-page .el-button.is-link:hover, .people-office-dialog .el-button.is-link:hover {
+  background: var(--el-fill-color-light);
+}
+.people-office-page :is(button, a):focus-visible,
+.people-office-dialog :is(button, a):focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+.people-office-page .people-office-refresh { width: 32px; padding: 0; }
+.people-office-page .el-button .el-icon, .people-office-dialog .el-button .el-icon { font-size: 15px; }
+.people-office-dialog.el-dialog { border-radius: 14px; }
+.people-office-dialog.el-dialog > .el-dialog__header { border-bottom: 1px solid var(--el-border-color-lighter); }
+.people-office-dialog .el-dialog__title { font-weight: 600; font-size: 18px; }
+.people-office-dialog .el-dialog__footer { background: var(--el-fill-color-extra-light); border-radius: 0 0 10px 10px; }
+.people-office-dialog .el-form-item__label { font-weight: 500; }
+.people-office-dialog :is(.materials-tip, .attachment-hint) > svg { display: inline; vertical-align: -2px; }
+.people-office-page :is(.learning-toolbar, .exam-list-toolbar, .training-filters, .report-filters, .standard-toolbar, .payroll-toolbar, .notice-filters, .service-toolbar, .change-filters, .results-toolbar) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.people-office-page .dense-table.el-table { --el-table-row-hover-bg-color: var(--el-color-primary-light-9); }
+/* A status strip never competes with the search form for horizontal space. */
+.rbac-page.people-office-page :is(.change-toolbar, .training-toolbar, .office-list-toolbar, .results-heading) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.rbac-page.people-office-page :is(.status-tabs, .office-status-tabs, .view-switch) {
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+}
+.rbac-page.people-office-page .people-office-query-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.rbac-page.people-office-page .people-office-query-fields,
+.rbac-page.people-office-page .people-office-query-fields > .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rbac-page.people-office-page .people-office-query-fields > :is(.el-input, .el-select, .el-date-editor),
+.rbac-page.people-office-page .people-office-query-fields > .filters > :is(.el-input, .el-select, .el-date-editor) {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.rbac-page.people-office-page .people-office-query-fields > .el-input {
+  width: 260px;
+}
+.rbac-page.people-office-page .people-office-query-fields > .el-select {
+  width: 160px;
+}
+.rbac-page.people-office-page .people-office-query-fields > .department-filter {
+  width: 190px;
+}
+.rbac-page.people-office-page .people-office-query-bar > .people-office-query-actions {
+  justify-self: end;
+  align-self: start;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .rbac-page.people-office-page .people-office-query-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rbac-page.people-office-page .people-office-query-fields > .filters {
+    width: 100%;
+  }
+}
+.rbac-page.people-office-page .page-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.rbac-page.people-office-page .page-actions .el-button + .el-button,
+.rbac-page.people-office-page .filters .el-button + .el-button {
+  margin-left: 0;
+}
+.rbac-page.people-office-page .toolbar {
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.rbac-page.people-office-page .filters {
+  min-width: 0;
+  gap: 8px;
+}
+.rbac-page.people-office-page .filters > .el-input {
+  width: 260px !important;
+  max-width: 100%;
+}
+.rbac-page.people-office-page .table-footer {
+  margin-top: 10px;
+  gap: 12px;
+}
+.people-office-dialog.el-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: 90dvh !important;
+  margin-top: 5dvh !important;
+  margin-bottom: 0;
+}
+.people-office-dialog.el-dialog > .el-dialog__header {
+  flex-shrink: 0;
+  padding: 4px 20px 12px;
+  margin-right: 0;
+}
+.people-office-dialog.el-dialog > .el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 20px !important;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.people-office-dialog.el-dialog > .el-dialog__footer {
+  flex-shrink: 0;
+  padding: 12px 20px !important;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.people-office-dialog.el-dialog .el-form-item {
+  min-width: 0;
+  margin-bottom: 12px !important;
+}
+.people-office-dialog.el-dialog .el-form-item__label {
+  margin-bottom: 4px;
+}
+.people-office-dialog.el-dialog .el-form-item__content {
+  min-width: 0;
+}
+.people-office-dialog.el-dialog .el-form-item :is(.el-select, .el-date-editor.el-input, .el-input-number) {
+  width: 100%;
+}
+.people-office-dialog.el-dialog .people-office-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.people-office-form > .is-wide {
+  grid-column: 1 / -1;
+}
+.people-office-drawer.el-drawer { max-width: 100vw; }
+.people-office-drawer > .el-drawer__header {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-primary);
+}
+.people-office-drawer .el-drawer__title { font-size: 18px; font-weight: 600; }
+.people-office-drawer > .el-drawer__body {
+  min-height: 0;
+  padding: 16px 20px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.people-office-drawer > .el-drawer__footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  background: var(--el-fill-color-extra-light);
+}
+.people-office-drawer .el-button { border-radius: 7px; }
+.people-office-drawer .el-form-item { min-width: 0; margin-bottom: 12px; }
+.people-office-drawer .el-form-item__label { font-weight: 500; margin-bottom: 4px; }
+.people-office-drawer .el-form-item__content { min-width: 0; }
+.people-office-drawer .el-form-item :is(.el-select, .el-input-number, .el-date-editor.el-input) { width: 100%; }
+.people-office-drawer .el-descriptions__label { width: 120px; }
+.people-office-drawer .el-descriptions__content { overflow-wrap: anywhere; }
+.people-office-drawer .el-button.is-link:hover { background: var(--el-fill-color-light); }
+.people-office-drawer :is(button, a):focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.people-office-page .page-heading > div:first-child { min-width: 0; }
+.people-office-page .page-actions { flex-shrink: 1; justify-content: flex-end; }
+.people-office-page .page-actions > .el-button { flex-shrink: 0; }
+.people-office-page .people-office-query-fields > .el-date-editor--daterange { width: 260px; flex-grow: 0; }
+.people-office-page .people-office-query-fields .department-filter { max-width: 100%; }
+.people-office-dialog.el-dialog .office-form:not(.office-meeting-form) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.people-office-dialog.el-dialog .office-form {
+  column-gap: 16px;
+}
+.people-office-dialog.el-dialog .office-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.people-office-dialog.el-dialog .office-footer > div {
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .people-office-dialog.el-dialog > :is(.el-dialog__header, .el-dialog__body, .el-dialog__footer) {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .people-office-dialog.el-dialog .people-office-form,
+  .people-office-dialog.el-dialog .office-form:not(.office-meeting-form) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .people-office-dialog.el-dialog .office-form .office-span-two {
+    grid-column: 1 / -1;
+  }
+}

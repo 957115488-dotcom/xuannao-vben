@@ -1,0 +1,15 @@
+{
+  "officedocuments": { "draft": "待发布", "published": "已发布", "archived": "已归档" },
+  "suppliers": { "draft": "待启用", "active": "已启用", "inactive": "已停用" },
+  "supplies": { "draft": "待启用", "active": "已启用", "inactive": "已停用" },
+  "rooms": { "draft": "待启用", "active": "已启用", "inactive": "已停用" },
+  "sealregister": { "draft": "待启用", "active": "已启用", "inactive": "已停用" },
+  "purchases": { "draft": "草稿", "pending": "待审批", "approved": "待到货", "partial": "部分到货", "completed": "已完成", "cancelled": "已取消" },
+  "requisitions": { "draft": "草稿", "pending": "待审批", "approved": "待发放", "partial": "部分发放", "review": "待收货确认", "completed": "已完成", "cancelled": "已取消" },
+  "assets": { "draft": "待入账", "approved": "闲置可领用", "in_use": "使用中", "repairing": "维修中", "completed": "已报废", "cancelled": "已退货" },
+  "seals": { "draft": "草稿", "pending": "待审批", "approved": "待用印", "in_use": "外借中", "completed": "已完成", "cancelled": "已取消" },
+  "officecontracts": { "draft": "草稿", "pending": "待审批", "approved": "履约中", "completed": "已完成", "cancelled": "已取消" },
+  "services": { "draft": "待受理", "active": "处理中", "review": "待申请人确认", "completed": "已完成", "cancelled": "已取消" },
+  "handovers": { "draft": "待开始", "active": "办理中", "completed": "已完成", "cancelled": "已取消" },
+  "meetings": { "draft": "待预约", "approved": "已预约", "completed": "已结束", "cancelled": "已取消" }
+}

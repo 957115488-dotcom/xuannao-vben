@@ -1,4 +1,4 @@
-import { initPreferences } from '@vben/preferences';
+import { initPreferences, updatePreferences } from '@vben/preferences';
 import { unmountGlobalLoading } from '@vben/utils';
 
 import { overridesPreferences } from './preferences';
@@ -17,6 +17,12 @@ async function initApplication() {
   await initPreferences({
     namespace,
     overrides: overridesPreferences,
+  });
+
+  // 品牌名称和图标跟随项目配置更新，避免旧偏好缓存保留历史品牌。
+  updatePreferences({
+    app: { name: import.meta.env.VITE_APP_TITLE },
+    logo: overridesPreferences.logo,
   });
 
   // 启动应用并挂载

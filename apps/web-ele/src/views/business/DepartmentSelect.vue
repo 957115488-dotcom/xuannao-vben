@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bt } from '#/locales/business';
 import { computed } from 'vue';
 import { ElTreeSelect } from 'element-plus';
 const props = defineProps<{
@@ -34,7 +35,7 @@ const tree = computed(() => {
     v-model="model"
     :data="tree"
     :disabled="disabled"
-    :placeholder="placeholder || '选择部门'"
+    :placeholder="placeholder || bt('选择部门')"
     node-key="value"
     check-strictly
     filterable

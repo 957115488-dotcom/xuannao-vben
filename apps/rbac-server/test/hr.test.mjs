@@ -29,7 +29,7 @@ test('HR modules are migrated with scoped permissions', () => {
   assert.ok(managerRole.policies.oa_recruitment.actions.includes('create'));
   assert.ok(!staffRole.policies.oa_payroll.actions.includes('create'));
   assert.ok(staffRole.policies.oa_self_service.actions.includes('create'));
-  assert.equal(staffRole.policies.oa_report.actions.join(','), 'read,export');
+  assert.ok(!Object.hasOwn(staffRole.policies, 'oa_report'));
   store.close();
 });
 
@@ -229,9 +229,6 @@ test('HR list, create and field permissions work without HTTP', () => {
     name: '申请在职证明',
     requestType: '在职证明',
     content: '请开具在职证明',
-    submittedAt: '2026-11-25T09:00:00+08:00',
-    handler: '',
-    status: 'pending',
   });
   assert.ok(selfService.handled, String(selfService.error));
 
@@ -241,7 +238,7 @@ test('HR list, create and field permissions work without HTTP', () => {
     value: 4,
     period: '2026-11',
   });
-  assert.equal(report.error.status, 403);
+  assert.equal(report.error.status, 404);
 
   const skippedStage = invoke(manager, `/api/oa/hr/recruitment/${id}`, 'PUT', {
     stage: 'offered',
@@ -429,7 +426,7 @@ test('HR list, create and field permissions work without HTTP', () => {
   assert.equal(storedUser?.roleIds.join(','), 'staff');
   assert.equal(storedEmployee?.ownerId, storedUser?.id);
   assert.equal(onboarded.payload.username, 'xnemp9001');
-  assert.equal(onboarded.payload.initialPassword, '12345678');
+  assert.match(onboarded.payload.initialPassword, /^Aa1![A-Za-z0-9_-]{24}$/);
   assert.notEqual(storedUser?.passwordHash, onboarded.payload.initialPassword);
   const storedAttachments = store.load().attachments.filter(
     (attachment) => attachment.employeeId === onboarded.payload.id,
@@ -583,7 +580,7 @@ test('HR list, create and field permissions work without HTTP', () => {
   const context = invoke(manager, '/api/oa/context', 'GET');
   assert.ok(context.handled);
   assert.ok(context.payload.create.oa_recruitment.allowed);
-  assert.ok(!context.payload.create.oa_report.allowed);
+  assert.ok(!Object.hasOwn(context.payload.create, 'oa_report'));
   store.close();
 });
 

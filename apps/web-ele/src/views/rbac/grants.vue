@@ -1,18 +1,22 @@
 <script setup lang="ts">
+import ElDrawer from '#/components/people-office/PeopleOfficeDrawer';
+import { useFilterDraft } from '#/components/people-office/useFilterDraft';
+import { actionIcons } from '#/components/people-office/icons';
+
+import ListTable from '#/components/dense-table/ListTable';
+import ElTableColumn from '#/components/dense-table/DenseColumn.vue';
 import {
   ElButton,
+  ElInput,
   ElCheckbox,
   ElCheckboxGroup,
   ElDatePicker,
-  ElDrawer,
   ElForm,
   ElFormItem,
   ElMessage,
   ElOption,
   ElSelect,
   ElSwitch,
-  ElTable,
-  ElTableColumn,
   ElTag,
 } from 'element-plus';
 import RbacPage from './RbacPage.vue';
@@ -72,6 +76,7 @@ function editGrant(value?: Grant) {
         enabled: true,
         expiresAt: '',
       };
+  grant.value.fields = { ...newFields(grantType.value), ...grant.value.fields };
   grantOpen.value = true;
 }
 async function save() {
@@ -82,6 +87,10 @@ async function save() {
   if (await saveRecord('grants', grant.value)) grantOpen.value = false;
 }
 onMounted(refresh);
+const listQuery = ref('');
+const listRows = computed(() => (context.value?.grants || []).filter(r => [resourceName(r.resourceId),r.subjectType === 'user' ? userName(r.subjectId) : roleName(r.subjectId)].some(v => String(v || '').toLowerCase().includes(listQuery.value.trim().toLowerCase()))));
+const { draft: filterDraft, apply: applyFilters, reset: resetDraft } = useFilterDraft({ listQuery });
+function resetFilters() { listQuery.value = ''; resetDraft(); }
 </script>
 
 <template>
@@ -93,27 +102,30 @@ onMounted(refresh);
     @refresh="refresh"
   >
     <template #actions
-      ><ElButton v-if="context" type="primary" @click="editGrant()"
+      ><ElButton :icon="actionIcons.add" v-if="context" type="primary" @click="editGrant()"
         >新增授权</ElButton
       ></template
     >
     <template v-if="context">
-      <ElTable :data="context.grants"
-        ><ElTableColumn label="资源" min-width="240"
+
+      <ListTable v-loading="loading" table-key="grants-1" :data="listRows"
+         @filters-apply="applyFilters" @filters-reset="resetFilters">
+<template #filter-prefix><ElInput data-filter-key="listQuery" v-model="filterDraft.listQuery" :prefix-icon="actionIcons.search" clearable placeholder="搜索列表内容" aria-label="搜索列表内容" @keyup.enter="applyFilters" /></template>
+<ElTableColumn :sort-keys="['resourceId']" :filter-options="context.resourceOptions.map(r => ({value:r.id,label:r.name}))" filter-kind="select" :sort-value="row => resourceName(row.resourceId)" label="资源" min-width="240"
           ><template #default="{ row }">{{
             resourceName(row.resourceId)
           }}</template></ElTableColumn
-        ><ElTableColumn label="授权对象" min-width="160"
+        ><ElTableColumn :sort-keys="['subjectType', 'subjectId']" :filter-keys="['subjectId']" :filter-options="[...context.users.map(u => ({value:u.id,label:'用户 · ' + u.realName})), ...context.roles.map(r => ({value:r.id,label:'角色 · ' + r.name}))]" filter-kind="select" :sort-value="row => row.subjectType === 'user' ? userName(row.subjectId) : roleName(row.subjectId)" label="授权对象" min-width="160"
           ><template #default="{ row }">{{
             row.subjectType === 'user'
               ? userName(row.subjectId)
               : roleName(row.subjectId)
           }}</template></ElTableColumn
-        ><ElTableColumn label="允许操作" min-width="180"
+        ><ElTableColumn :sort-keys="['actions']" :sort-labels="actionLabels" label="允许操作" min-width="180"
           ><template #default="{ row }">{{
             row.actions.map((a: string) => actionLabels[a]).join('、')
           }}</template></ElTableColumn
-        ><ElTableColumn label="有效期" min-width="190"
+        ><ElTableColumn :sort-keys="['expiresAt', 'enabled']" :sort-value="row => row.expiresAt ? new Date(row.expiresAt).toLocaleString() : '长期有效'" label="有效期" min-width="190"
           ><template #default="{ row }"
             >{{
               row.expiresAt
@@ -123,7 +135,7 @@ onMounted(refresh);
           ></ElTableColumn
         ><ElTableColumn label="操作" width="160"
           ><template #default="{ row }"
-            ><ElButton link type="primary" @click="editGrant(row as Grant)"
+            ><ElButton :icon="actionIcons.edit" link type="primary" @click="editGrant(row as Grant)"
               >编辑</ElButton
             ><ElButton
               link
@@ -132,7 +144,7 @@ onMounted(refresh);
               >撤销</ElButton
             ></template
           ></ElTableColumn
-        ></ElTable
+        ></ListTable
       >
     </template>
     <template #dialogs>
@@ -190,10 +202,11 @@ onMounted(refresh);
           ><ElFormItem label="这条授权允许访问的字段"
             ><FieldPolicyEditor
               v-model="grant.fields"
-              :labels="fieldsForType(grantType)" /></ElFormItem></ElForm
+              :labels="fieldsForType(grantType)"
+              :complete-read="grantType.startsWith('fin_')" /></ElFormItem></ElForm
         ><template #footer
           ><ElButton @click="grantOpen = false">取消</ElButton
-          ><ElButton type="primary" :loading="saving" @click="save"
+          ><ElButton :icon="actionIcons.save" type="primary" :loading="saving" @click="save"
             >保存授权</ElButton
           ></template
         ></ElDrawer

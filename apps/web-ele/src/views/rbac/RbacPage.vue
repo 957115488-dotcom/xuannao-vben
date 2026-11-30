@@ -1,28 +1,46 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElCard } from 'element-plus';
+import { bt } from '#/locales/business';
+import { preferences } from '@vben/preferences';
+import { useRoute } from 'vue-router';
+import { ElAlert, ElButton, ElCard, ElTooltip } from 'element-plus';
+import { actionIcons } from '#/components/people-office/icons';
+import '#/components/people-office/people-office.css';
+
 defineProps<{
   title: string;
   description: string;
+  showDescription?: boolean;
   loading?: boolean;
   error?: string;
 }>();
 defineEmits<{ refresh: [] }>();
+const route = useRoute();
+const pagePath = route?.path;
 </script>
 <template>
-  <section class="rbac-page">
+  <section
+    class="rbac-page people-office-page"
+    :style="{
+      '--rbac-footer-height': `${preferences.footer.enable ? preferences.footer.height : 0}px`,
+      '--rbac-content-padding': `${preferences.app.contentPaddingTop + preferences.app.contentPaddingBottom}px`,
+    }"
+  >
     <header class="page-heading">
       <div>
-        <h1>{{ title }}</h1>
-        <p>{{ description }}</p>
+        <h1>{{ bt(route?.path === pagePath && typeof route.meta.employeeTitle === 'string' ? route.meta.employeeTitle : title) }}</h1>
+        <p v-if="showDescription">{{ bt(description) }}</p>
       </div>
       <div class="page-actions">
-        <ElButton :loading="loading" @click="$emit('refresh')">刷新</ElButton
-        ><slot name="actions" />
+        <slot name="actions-prefix" />
+        <ElTooltip :content="bt('刷新')" placement="bottom">
+          <ElButton class="people-office-refresh" :icon="actionIcons.refresh" :loading="loading" :aria-label="bt('刷新')" @click="$emit('refresh')" />
+        </ElTooltip>
+        <slot name="actions" />
       </div>
     </header>
     <ElAlert
       v-if="error"
-      :title="error"
+      :title="bt(error)"
       type="error"
       :closable="false"
       show-icon
@@ -34,6 +52,10 @@ defineEmits<{ refresh: [] }>();
 </template>
 <style>
 .rbac-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(var(--vben-viewport-height, 100dvh) - var(--vben-header-height, 88px) - var(--rbac-footer-height, 0px) - var(--rbac-content-padding, 0px));
   padding: 14px 18px;
   max-width: 1800px;
   margin: auto;
@@ -63,6 +85,19 @@ defineEmits<{ refresh: [] }>();
 }
 .rbac-page .main-card {
   border-radius: 10px;
+}
+/* The page background fills the available space even when its slot is empty.
+   Keep content in normal flow so long lists and wrapped filters can grow. */
+.rbac-page > .main-card {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.rbac-page > .page-heading {
+  flex-shrink: 0;
+}
+/* Embedded pages follow the dialog/panel height instead of the viewport. */
+:is(.el-dialog, .el-drawer, .rbac-page) .rbac-page {
+  min-height: 0;
 }
 .rbac-page .main-card .el-card__body {
   padding: 12px;

@@ -1,3 +1,4 @@
+import { openFilePreview } from '#/components/file-preview/open';
 export type ExcelCellValue = boolean | null | number | string;
 
 export function downloadBlob(blob: Blob, filename: string) {
@@ -60,7 +61,7 @@ function worksheetXml(headers: string[], rows: ExcelCellValue[][]) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
 }
 
-function createXlsxBlob(
+export function createXlsxBlob(
   sheetName: string,
   headers: string[],
   rows: ExcelCellValue[][],
@@ -218,5 +219,16 @@ export function downloadXlsx(
   downloadBlob(
     createXlsxBlob(sheetName, headers, rows),
     `${baseName}-${exportDateText()}.xlsx`,
+  );
+}
+
+export function previewXlsx(
+  sheetName: string,
+  baseName: string,
+  headers: string[],
+  rows: ExcelCellValue[][],
+) {
+  openFilePreview(`${baseName}.xlsx`, () =>
+    createXlsxBlob(sheetName, headers, rows),
   );
 }

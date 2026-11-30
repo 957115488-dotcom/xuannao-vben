@@ -1,0 +1,25 @@
+{
+  "customer": {
+    "customerCode": "客户编号",
+    "industry": "行业",
+    "customerLevel": "客户等级",
+    "customerSource": "客户来源",
+    "financePartnerId": "财务往来单位",
+    "contacts": "联系人",
+    "customerPhase": "客户阶段",
+    "region": "所在地区",
+    "taxNo": "统一社会信用代码",
+    "address": "公司地址",
+    "website": "企业网站",
+    "customerTags": "客户标签",
+    "nextReviewDate": "下次维护日期"
+  },
+  "project": {
+    "customerId": "客户",
+    "contractId": "销售合同",
+    "projectManagerId": "项目经理",
+    "scope": "交付范围",
+    "startDate": "计划开始日期",
+    "endDate": "计划结束日期"
+  }
+}
