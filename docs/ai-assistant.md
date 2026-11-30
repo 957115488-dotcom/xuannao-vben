@@ -7,7 +7,7 @@
 使用系统管理员账号登录，打开「系统管理 → AI 接口配置」：
 
 1. 选择模型厂商及服务地域，页面会填入对应基础地址；私有网关或专属域名选择「自定义」。地址不包含 `/chat/completions`。
-2. 填写服务商提供的模型 ID。模型需要支持函数工具调用和本项目所用的严格对象结构。
+2. 在模型选择器中搜索并选择模型。未列出的新模型或专属接入点可直接输入 ID 后按回车；模型需要支持函数工具调用和本项目所用的对象结构。
 3. 填写 API 密钥；无鉴权的本机模型可以留空。本机 HTTP 地址仅支持 `localhost`、`127.0.0.1` 和 `::1`，远程地址使用 HTTPS。
 4. 开启助手并保存，点击「测试已保存配置」验证连接；保存后所有登录用户无需单独配置即可使用右下角助手。停用也会对全员生效。
 
@@ -52,7 +52,7 @@ node --test apps/rbac-server/test/assistant.test.mjs apps/rbac-server/test/crm.t
 
 ## 厂商地址预设
 
-官方文档核对日期：2026-11-30。预设仅提供连接资料，不代表每个账号或模型已完成真实联调；保存后请使用「测试已保存配置」验证工具调用。模型 ID 可自由填写，少量模型示例仅作快捷输入。
+官方文档核对日期：2026-11-30。预设仅提供连接资料，不代表每个账号或模型已完成真实联调；保存后请使用「测试已保存配置」验证工具调用。模型选择器随厂商切换预置目录，支持搜索、清空及输入自定义 ID 后按回车；目录不是账号授权清单。
 
 | 厂商 | 服务入口 | 基础地址 | 官方说明 |
 | --- | --- | --- | --- |
@@ -78,3 +78,24 @@ node --test apps/rbac-server/test/assistant.test.mjs apps/rbac-server/test/crm.t
 切换厂商会清空未保存的模型名和密钥；切换地域或手改地址会清空未保存的密钥。后端在地址变更时也不会复用原密钥。仅选择预设不会修改全局配置，需要点击保存。已有自定义地址、模型名会原样加载，不会被预设覆盖。
 
 DeepSeek 预设使用支持 strict 工具调用的 Beta 入口。百炼地域密钥需配套，业务空间专属地址可通过自定义填写；腾讯原平台正在迁移至 TokenHub。Claude 兼容层会忽略 strict，使用工作空间绑定密钥；需要附加工作空间请求头的密钥当前暂不支持。Ollama 的 localhost 指平台后端所在机器。具体限制以页面所链接的官方文档为准。
+
+## 模型选择目录
+
+模型 ID 按官方文档维护（2026-11-30）。实际模型权限、地域和工具调用兼容性需通过保存后的连接测试确认；本地 Ollama 模型需先自行下载。已保存的自定义 ID 即使不在目录中，也会正常回显。
+
+| 厂商 | 预置模型 ID | 官方来源 |
+| --- | --- | --- |
+| DeepSeek | `deepseek-flash`、`deepseek-v4-pro` | [模型说明](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/) |
+| 阿里云百炼 / 通义千问 | `qwen-plus`、`qwen4-max` | [模型说明](https://help.aliyun.com/zh/model-studio/qwen-function-calling) |
+| 月之暗面 / Kimi | `kimi-k3.1-pro`、`kimi-k3.1-pro-highspeed` | [模型说明](https://platform.kimi.com/docs/get-api-key) |
+| 智谱 / GLM | `glm-5.3`、`glm-5.3-flash` | [模型说明](https://docs.bigmodel.cn/cn/guide/develop/openai/introduction) |
+| 火山方舟 / 豆包 | `doubao-seed-2-1-pro-260915` | [模型说明](https://docs.volcengine.com/docs/ark/base-url-and-authentication?lang=zh) |
+| 腾讯混元 | `hunyuan-turbos-latest` | [模型说明](https://cloud.tencent.com/document/product/1729/111007) |
+| 百度千帆 / 文心 | `ernie-5.5-flash-preview`、`ernie-5.1` | [模型说明](https://cloud.baidu.com/doc/qianfan-docs/s/7m95lyy43) |
+| 硅基流动 | `Pro/zai-org/GLM-5.1`、`Pro/moonshotai/Kimi-K2.6` | [模型说明](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-openmanus) |
+| MiniMax | `MiniMax-M3.1-Flash`、`MiniMax-M3` | [模型说明](https://platform.minimax.cn/docs/api-reference/text-openai-api) |
+| OpenAI | `gpt-6.2-astra`、`gpt-6.1-terra` | [模型说明](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| Google / Gemini | `gemini-4-hydrogen` | [模型说明](https://aistudio.google.com/docs/openai) |
+| Anthropic / Claude | `claude-opus-5-5` | [模型说明](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) |
+| xAI / Grok | `grok-4.7`、`grok-4.6` | [模型说明](https://docs.x.ai/developers/advanced-api-usage/regions) |
+| Ollama（本地部署） | `gpt-oss:20b`、`qwen3:8b` | [模型说明](https://docs.ollama.com/api/openai-compatibility) |

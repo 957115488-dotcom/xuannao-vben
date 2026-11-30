@@ -5,7 +5,8 @@ export interface AiProvider {
   docsUrl: string;
   note: string;
   modelHint: string;
-  modelExamples?: string[];
+  models: string[];
+  modelDocsUrl?: string;
 }
 
 // Official documentation checked on 2026-11-30. These are connection presets,
@@ -20,7 +21,7 @@ export const AI_PROVIDERS: AiProvider[] = [
     docsUrl: 'https://api-docs.deepseek.com/zh-cn/guides/tool_calls/',
     note: '助手使用严格工具调用，预设为官方 Beta 地址。请使用 API 平台密钥。',
     modelHint: '填写已开通的 DeepSeek 模型 ID',
-    modelExamples: ['deepseek-flash', 'deepseek-v4-pro'],
+    models: ['deepseek-flash', 'deepseek-v4-pro'],
   },
   {
     id: 'aliyun',
@@ -46,7 +47,9 @@ export const AI_PROVIDERS: AiProvider[] = [
     docsUrl: 'https://help.aliyun.com/zh/model-studio/base-url',
     note: '地域与 API Key 必须对应。预设为按量付费共享地址，也可填写控制台提供的业务空间专属地址；不要使用 Coding Plan 地址。',
     modelHint: '填写该地域已开通、支持工具调用的模型 ID',
-    modelExamples: ['qwen-plus'],
+    models: ['qwen-plus', 'qwen4-max'],
+    modelDocsUrl:
+      'https://help.aliyun.com/zh/model-studio/qwen-function-calling',
   },
   {
     id: 'moonshot',
@@ -55,10 +58,11 @@ export const AI_PROVIDERS: AiProvider[] = [
     docsUrl: 'https://platform.kimi.com/docs/get-api-key',
     note: '使用 Kimi API 开放平台的 API Key，填写平台实际开放的模型 ID。',
     modelHint: '填写 Kimi API 模型 ID',
-    modelExamples: ['kimi-k3.1-pro'],
+    models: ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed'],
   },
   {
     id: 'zhipu',
+    models: ['glm-5.3', 'glm-5.3-flash'],
     name: '智谱 / GLM',
     endpoints: [
       { label: '中国站通用 API', url: 'https://open.bigmodel.cn/api/paas/v4' },
@@ -69,6 +73,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'volcengine',
+    models: ['doubao-seed-2-1-pro-260915'],
     name: '火山方舟 / 豆包',
     endpoints: [
       {
@@ -83,6 +88,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'tencent',
+    models: ['hunyuan-turbos-latest'],
     name: '腾讯混元',
     endpoints: [
       {
@@ -96,6 +102,8 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'baidu',
+    modelDocsUrl: 'https://cloud.baidu.com/doc/qianfan-docs/s/7m95lyy43',
+    models: ['ernie-5.5-flash-preview', 'ernie-5.1'],
     name: '百度千帆 / 文心',
     endpoints: [{ label: '千帆 V2', url: 'https://qianfan.baidubce.com/v2' }],
     docsUrl: 'https://cloud.baidu.com/doc/qianfan-docs/s/Fm9l6ocai',
@@ -104,6 +112,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'siliconflow',
+    models: ['Pro/zai-org/GLM-5.1', 'Pro/moonshotai/Kimi-K2.6'],
     name: '硅基流动',
     endpoints: [{ label: '中国站', url: 'https://api.siliconflow.cn/v1' }],
     docsUrl:
@@ -118,10 +127,11 @@ export const AI_PROVIDERS: AiProvider[] = [
     docsUrl: 'https://platform.minimax.cn/docs/api-reference/text-openai-api',
     note: '使用开放平台文本模型 API Key；选择支持工具调用的模型。',
     modelHint: '填写 MiniMax 开放平台模型 ID',
-    modelExamples: ['MiniMax-M3.1-Flash'],
+    models: ['MiniMax-M3.1-Flash', 'MiniMax-M3'],
   },
   {
     id: 'openai',
+    models: ['gpt-6.2-astra', 'gpt-6.1-terra'],
     name: 'OpenAI',
     endpoints: [{ label: '官方 API', url: 'https://api.openai.com/v1' }],
     docsUrl:
@@ -131,6 +141,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'google',
+    models: ['gemini-4-hydrogen'],
     name: 'Google / Gemini',
     endpoints: [
       {
@@ -144,6 +155,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'anthropic',
+    models: ['claude-opus-5-5'],
     name: 'Anthropic / Claude',
     endpoints: [
       { label: 'OpenAI 兼容层', url: 'https://api.anthropic.com/v1' },
@@ -155,6 +167,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'xai',
+    models: ['grok-4.7', 'grok-4.6'],
     name: 'xAI / Grok',
     endpoints: [
       { label: '全球', url: 'https://api.x.ai/v1' },
@@ -166,6 +179,7 @@ export const AI_PROVIDERS: AiProvider[] = [
   },
   {
     id: 'ollama',
+    models: ['gpt-oss:20b', 'qwen3:8b'],
     name: 'Ollama（本地部署）',
     endpoints: [{ label: '后端所在机器', url: 'http://localhost:11434/v1' }],
     docsUrl: 'https://docs.ollama.com/api/openai-compatibility',

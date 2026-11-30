@@ -47,6 +47,12 @@ const providerId = ref('custom');
 const provider = computed(() =>
   AI_PROVIDERS.find((item) => item.id === providerId.value),
 );
+const modelOptions = computed(() => [
+  ...new Set([
+    ...(provider.value?.models || []),
+    ...(form.model ? [form.model] : []),
+  ]),
+]);
 const keyWillChange = computed(
   () =>
     saved.value?.hasKey &&
@@ -262,26 +268,34 @@ onMounted(load);
           </p>
         </ElFormItem>
         <ElFormItem label="模型名" :required="form.enabled">
-          <ElInput
+          <ElSelect
             v-model="form.model"
             aria-label="模型名"
-            :placeholder="provider?.modelHint || '服务商提供的模型 ID'"
-            maxlength="120"
-          />
-          <div v-if="provider?.modelExamples?.length" class="model-examples">
-            <span class="field-help">模型示例（以账号可用范围为准）：</span>
-            <ElButton
-              v-for="model in provider.modelExamples"
+            placeholder="选择模型，或输入模型 ID 后按回车"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            :reserve-keyword="false"
+          >
+            <ElOption
+              v-for="model in modelOptions"
               :key="model"
-              link
-              type="primary"
-              @click="form.model = model"
-            >
-              {{ model }}
-            </ElButton>
-          </div>
+              :label="model"
+              :value="model"
+            />
+          </ElSelect>
           <p class="field-help">
-            模型需要支持工具调用；使用页面下方的连接测试核对兼容性。
+            支持搜索和手动输入；预置模型是否可用以账号和地域为准，保存后请测试连接。
+          </p>
+          <p v-if="provider" class="field-help">
+            {{ provider.modelHint }}。
+            <a
+              :href="provider.modelDocsUrl || provider.docsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              >查看模型文档 ↗</a
+            >
           </p>
         </ElFormItem>
         <ElFormItem label="API 密钥">
@@ -353,14 +367,6 @@ onMounted(load);
   font-size: 12px;
   line-height: 1.6;
   color: var(--el-text-color-secondary);
-}
-
-.model-examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
 }
 
 .field-help a {
