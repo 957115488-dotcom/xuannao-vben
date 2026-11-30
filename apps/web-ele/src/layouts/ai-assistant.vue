@@ -260,7 +260,20 @@ function viewRecord(path: string) {
 </script>
 
 <template>
-  <ElButton text aria-label="打开 AI 助手" @click="start">AI 助手</ElButton>
+  <Teleport to="body">
+    <button
+      v-show="!open && !access.loginExpired"
+      class="assistant-orb"
+      type="button"
+      aria-label="打开 AI 助手"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      title="AI 助手"
+      @click="start"
+    >
+      <span aria-hidden="true">AI</span>
+    </button>
+  </Teleport>
   <ElDrawer
     v-model="open"
     title="玄脑 AI 助手"
@@ -452,6 +465,63 @@ function viewRecord(path: string) {
 </template>
 
 <style scoped>
+.assistant-orb {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 1900;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  letter-spacing: 1px;
+  cursor: pointer;
+  background:
+    radial-gradient(circle at 30% 20%, #ffffffb3, transparent 45%),
+    linear-gradient(145deg, #20c9d8, #4865e8 60%, #7951d9);
+  border: 1px solid #ffffff73;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 5px #fff6,
+    inset 0 -4px 9px #293b9d66,
+    0 6px 22px #324ab852;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.assistant-orb:hover {
+  box-shadow: inset 0 2px 5px #fff6, 0 8px 26px #324ab875;
+  transform: translateY(-3px);
+}
+
+.assistant-orb:focus-visible {
+  outline: 3px solid var(--el-color-primary);
+  outline-offset: 4px;
+}
+
+.assistant-orb:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 640px) {
+  .assistant-orb {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 54px;
+    height: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-orb {
+    transition: none;
+  }
+}
+
 .assistant-panel {
   display: flex;
   flex-direction: column;

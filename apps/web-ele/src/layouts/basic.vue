@@ -233,7 +233,6 @@ watch(
     </template>
     <template #header-right>
       <ChangePassword ref="changePassword" />
-      <AiAssistant />
       <AttendanceClock />
     </template>
     <template #extra>
@@ -248,6 +247,7 @@ watch(
       <LockScreen :avatar @to-login="handleLogout" />
     </template>
   </BasicLayout>
+  <AiAssistant />
   <ElDialog v-model="noticeDetailOpen" :title="noticeDetail?.title || bt('通知详情')" width="min(760px, 94vw)" top="6vh" destroy-on-close>
     <div v-if="noticeDetail" style="max-height: 65vh; overflow: auto">
       <p style="white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px">{{ noticeDetail.message }}</p>
