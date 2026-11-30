@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { CustomerDraft } from './assistant-conversation';
+
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   reactive,
@@ -20,12 +23,15 @@ import {
   ElInput,
   ElMessage,
   ElSwitch,
-  ElTag,
 } from 'element-plus';
 
 import { requestClient } from '#/api/request';
 
-type Draft = Record<string, string>;
+import {
+  conversationCommand,
+  describeCustomer,
+} from './assistant-conversation';
+
 interface Status {
   ready: boolean;
   admin: boolean;
@@ -37,47 +43,43 @@ interface Status {
     hasKey: boolean;
   };
 }
+interface RecordLink {
+  id: string;
+  name: string;
+  path: string;
+}
 interface Result {
   action: 'draft' | 'help' | 'search';
   message: string;
-  customer?: Draft;
-  writable?: string[];
-  items?: {
-    id: string;
-    name: string;
-    region?: string;
-    industry?: string;
-    path: string;
-  }[];
+  customer?: CustomerDraft;
+  items?: RecordLink[];
 }
-const labels: Record<string, string> = {
-  name: '客户名称',
-  industry: '行业',
-  region: '地区',
-  customerSource: '客户来源',
-  phone: '企业电话',
-  email: '企业邮箱',
-  contactName: '联系人姓名',
-  contactPhone: '联系人电话',
-  contactPosition: '联系人职务',
-  notes: '需求与备注',
-};
+interface Message {
+  id: string;
+  role: 'assistant' | 'user';
+  text: string;
+  links?: RecordLink[];
+  confirmation?: string;
+}
 const access = useAccessStore();
 const router = useRouter();
 const configuring = ref(false);
-const loading = ref(false);
 const open = ref(false);
 const saving = ref(false);
 const sending = ref(false);
-const error = ref('');
-const input = ref('');
 const showSettings = ref(false);
+const input = ref('');
+const settingsError = ref('');
+const statusProblem = ref('');
+const draft = ref<CustomerDraft>();
 const status = ref<Status>();
-const messages = ref<{ role: string; text: string }[]>([]);
-const result = ref<Result>();
-const draft = ref<Draft>();
+const canConfirm = ref(false);
 const requestId = ref('');
-const saved = ref<{ id: string; path: null | string; message: string }>();
+const pendingPayload = ref<{ requestId: string; customer: CustomerDraft }>();
+const messages = ref<Message[]>([]);
+const messageList = ref<HTMLElement>();
+const composer = ref<InstanceType<typeof ElInput>>();
+const busy = computed(() => sending.value || saving.value || configuring.value);
 const config = reactive({
   enabled: false,
   baseUrl: '',
@@ -85,53 +87,73 @@ const config = reactive({
   apiKey: '',
   clearKey: false,
 });
-const pendingPayload = ref<{ requestId: string; customer: Draft }>();
-const busy = computed(() => sending.value || saving.value || configuring.value);
-const canField = (key: string) =>
-  status.value?.writable.includes(key.startsWith('contact') ? 'contacts' : key);
-const allowedFields = computed(() =>
-  Object.entries(labels).filter(([key]) => canField(key)),
-);
+const chatRequest = { timeout: 40_000, assistantConversation: true };
 let generation = 0;
+async function scrollToLatest() {
+  await nextTick();
+  messageList.value?.scrollTo({ top: messageList.value.scrollHeight });
+}
+function append(
+  role: Message['role'],
+  text: string,
+  extra: Partial<Message> = {},
+) {
+  messages.value.push({ id: crypto.randomUUID(), role, text, ...extra });
+  if (messages.value.length > 40)
+    messages.value.splice(0, messages.value.length - 40);
+  void scrollToLatest();
+}
 function clearConversation() {
+  if (busy.value || pendingPayload.value) return;
   generation++;
   messages.value = [];
-  result.value = undefined;
   draft.value = undefined;
-  saved.value = undefined;
-  pendingPayload.value = undefined;
-  input.value = '';
-  error.value = '';
   requestId.value = '';
+  canConfirm.value = false;
+  input.value = '';
+  void nextTick(() => composer.value?.focus());
 }
 watch(
   () => access.accessToken,
   () => {
-    clearConversation();
+    generation++;
+    messages.value = [];
+    draft.value = undefined;
+    requestId.value = '';
+    canConfirm.value = false;
+    pendingPayload.value = undefined;
+    input.value = '';
     status.value = undefined;
     open.value = false;
+    showSettings.value = false;
     config.apiKey = '';
+    statusProblem.value = '';
+    settingsError.value = '';
   },
 );
 async function refreshStatus() {
   const current = generation;
-  loading.value = true;
   try {
-    const value = await requestClient.get<Status>('/assistant/status');
+    const value = await requestClient.get<Status>(
+      '/assistant/status',
+      chatRequest,
+    );
     if (current !== generation) return;
     status.value = value;
+    statusProblem.value = '';
     if (value.config)
       Object.assign(config, value.config, { apiKey: '', clearKey: false });
   } catch {
-    if (current === generation)
-      error.value = '助手状态读取失败，请重新打开后重试。';
-  } finally {
-    loading.value = false;
+    if (current === generation) {
+      status.value = undefined;
+      statusProblem.value =
+        '暂时连接不上助手服务。你的输入已保留，请稍后重试。';
+    }
   }
 }
 async function start() {
   open.value = true;
-  await refreshStatus();
+  void refreshStatus();
 }
 function launchFromPage() {
   void start();
@@ -143,114 +165,188 @@ onBeforeUnmount(() => {
   generation++;
   window.removeEventListener('xuannao:assistant-open', launchFromPage);
 });
+async function onOpened() {
+  await nextTick();
+  composer.value?.focus();
+  void scrollToLatest();
+}
 async function configure() {
   configuring.value = true;
-  error.value = '';
+  settingsError.value = '';
+  const current = generation;
   try {
-    await requestClient.put('/assistant/config', {
-      enabled: config.enabled,
-      baseUrl: config.baseUrl,
-      model: config.model,
-      apiKey: config.apiKey,
-      clearKey: config.clearKey,
-    });
+    await requestClient.put(
+      '/assistant/config',
+      {
+        enabled: config.enabled,
+        baseUrl: config.baseUrl,
+        model: config.model,
+        apiKey: config.apiKey,
+        clearKey: config.clearKey,
+      },
+      chatRequest,
+    );
+    if (current !== generation) return;
     config.apiKey = '';
     await refreshStatus();
-    ElMessage.success('模型配置已保存');
     showSettings.value = false;
+    ElMessage.success('助手设置已保存');
   } catch {
-    error.value = '配置未保存，请检查接口地址和模型名。';
+    if (current === generation)
+      settingsError.value = '配置未保存，请检查接口地址、模型名和密钥。';
   } finally {
     configuring.value = false;
   }
 }
-async function send() {
-  if (
-    busy.value ||
-    !input.value.trim() ||
-    !status.value?.ready ||
-    pendingPayload.value
-  )
+async function saveCustomer() {
+  const customer = pendingPayload.value?.customer || draft.value;
+  if (!customer) {
+    append('assistant', '还没有待保存的客户。先告诉我客户情况吧。');
     return;
-  const current = generation;
-  const message = input.value.trim();
-  sending.value = true;
-  error.value = '';
-  messages.value.push({ role: '你', text: message });
-  input.value = '';
-  try {
-    const response = await requestClient.post<Result>(
-      '/assistant/message',
-      {
-        message,
-        ...(draft.value && !saved.value ? { draft: draft.value } : {}),
-      },
-      { timeout: 40_000 },
-    );
-    if (current !== generation) return;
-    result.value = response;
-    messages.value.push({ role: '助手', text: response.message });
-    if (response.action === 'draft' && response.customer) {
-      draft.value = response.customer;
-      requestId.value = crypto.randomUUID();
-      saved.value = undefined;
-      if (response.writable && status.value)
-        status.value.writable = response.writable;
-    }
-    if (messages.value.length > 20)
-      messages.value.splice(0, messages.value.length - 20);
-  } catch {
-    if (current === generation) {
-      error.value = '本次处理未完成，客户数据未自动保存。可以重新发送。';
-      input.value = message;
-    }
-  } finally {
-    sending.value = false;
   }
-}
-async function save() {
-  if (busy.value || !draft.value || saved.value) return;
-  if (!draft.value.name?.trim()) {
-    ElMessage.warning('请补充客户名称');
+  if (!customer.name?.trim()) {
+    append('assistant', '这家客户叫什么名字？补充后我再帮你保存。');
     return;
   }
   if (
-    !draft.value.contactName?.trim() &&
-    (draft.value.contactPhone || draft.value.contactPosition)
+    !customer.contactName?.trim() &&
+    (customer.contactPhone || customer.contactPosition)
   ) {
-    ElMessage.warning('请补充联系人姓名');
+    append('assistant', '联系人怎么称呼？补充姓名后就可以保存了。');
+    return;
+  }
+  if (!canConfirm.value && !pendingPayload.value) {
+    append('assistant', '请先补充或核对客户资料，我整理好后再请你确认。');
     return;
   }
   const current = generation;
-  // Keep the exact request across uncertain network outcomes; retries cannot create duplicates.
   pendingPayload.value ||= {
     requestId: requestId.value,
-    customer: { ...draft.value },
+    customer: { ...customer },
   };
   saving.value = true;
-  error.value = '';
   try {
-    const response = await requestClient.post<{
+    const result = await requestClient.post<{
       id: string;
       path: null | string;
       message: string;
-    }>('/assistant/customers', pendingPayload.value);
+    }>('/assistant/customers', pendingPayload.value, chatRequest);
     if (current !== generation) return;
-    saved.value = response;
+    append('assistant', `${customer.name}已录入公海，等待销售人员领取。`, {
+      links: result.path
+        ? [{ id: result.id, name: '查看客户', path: result.path }]
+        : undefined,
+    });
     pendingPayload.value = undefined;
+    draft.value = undefined;
+    canConfirm.value = false;
+    requestId.value = '';
     window.dispatchEvent(new Event('xuannao:customer-created'));
   } catch (error_) {
     if (current !== generation) return;
-    const code = (error_ as { response?: { status?: number } }).response
-      ?.status;
-    if (code && code >= 400 && code < 500) {
+    const response = (
+      error_ as { response?: { status?: number; data?: { message?: string } } }
+    ).response;
+    if (response?.status && response.status >= 400 && response.status < 500) {
       pendingPayload.value = undefined;
-      error.value = '保存被拒绝，请根据提示修正资料或核对已有客户。';
+      append(
+        'assistant',
+        response.data?.message ||
+          '这次没有保存成功，请核对资料和录入权限后再试。',
+      );
     } else
-      error.value =
-        '尚未确认保存结果。请点击“核对并重试”，使用原提交标识核对，避免重复录入。';
+      append(
+        'assistant',
+        '还没收到保存结果。回复“重试”，我会核对同一次提交，不会重复录入。',
+      );
   } finally {
     saving.value = false;
+  }
+}
+async function send(text?: string) {
+  if (busy.value) return;
+  const message = (text ?? input.value).trim();
+  if (!message) return;
+  const current = generation;
+  const command = conversationCommand(message);
+  append('user', message);
+  input.value = '';
+  if (pendingPayload.value) {
+    if (command === 'save' || command === 'retry') await saveCustomer();
+    else {
+      append(
+        'assistant',
+        '上次保存的结果还需要核对。先回复“重试”，确认结果后再继续。',
+      );
+      input.value = message;
+    }
+    return;
+  }
+  if (command === 'save' || command === 'retry') {
+    await saveCustomer();
+    return;
+  }
+  if (command === 'cancel' && draft.value) {
+    draft.value = undefined;
+    requestId.value = '';
+    canConfirm.value = false;
+    append('assistant', '好的，这份草稿已取消，没有保存。');
+    return;
+  }
+  sending.value = true;
+  try {
+    if (!status.value?.ready) await refreshStatus();
+    if (current !== generation) return;
+    if (!status.value?.ready) {
+      append(
+        'assistant',
+        statusProblem.value ||
+          '助手暂时还没准备好，请联系管理员完成设置。你的输入已保留。',
+      );
+      input.value = message;
+      return;
+    }
+    canConfirm.value = false;
+    const response = await requestClient.post<Result>(
+      '/assistant/message',
+      { message, ...(draft.value ? { draft: draft.value } : {}) },
+      chatRequest,
+    );
+    if (current !== generation) return;
+    if (response.action === 'draft' && response.customer) {
+      draft.value = response.customer;
+      requestId.value = crypto.randomUUID();
+      canConfirm.value = true;
+      const complete =
+        !!draft.value.name?.trim() &&
+        (!!draft.value.contactName?.trim() ||
+          !(draft.value.contactPhone || draft.value.contactPosition));
+      append('assistant', describeCustomer(draft.value), {
+        confirmation: complete ? requestId.value : undefined,
+      });
+    } else append('assistant', response.message, { links: response.items });
+  } catch (error_) {
+    if (current !== generation) return;
+    const response = (
+      error_ as { response?: { status?: number; data?: { message?: string } } }
+    ).response;
+    append(
+      'assistant',
+      response?.status === 403
+        ? response.data?.message || '当前账号没有执行这个操作的权限。'
+        : '这次没能处理完成，没有自动保存客户。你的输入已保留，可以再试一次。',
+    );
+    input.value = message;
+  } finally {
+    sending.value = false;
+    void scrollToLatest();
+  }
+}
+function keydown(event: Event | KeyboardEvent) {
+  if (!(event instanceof KeyboardEvent)) return;
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    void send();
   }
 }
 function viewRecord(path: string) {
@@ -278,194 +374,175 @@ function viewRecord(path: string) {
     v-model="open"
     class="assistant-chat-dialog"
     title="玄脑 AI 助手"
-    width="min(460px, calc(100vw - 32px))"
+    width="min(420px, calc(100vw - 32px))"
     top="0"
     append-to-body
     :modal="false"
     :modal-penetrable="true"
     :lock-scroll="false"
     :close-on-click-modal="false"
+    @opened="onOpened"
   >
-    <div class="assistant-panel" v-loading="loading">
-      <div class="assistant-toolbar">
-        <ElTag :type="status?.ready ? 'success' : 'info'">
-          {{ status?.ready ? '客户助手' : '尚未启用' }}
-        </ElTag>
-        <ElButton
-          v-if="status?.admin"
-          link
-          @click="showSettings = !showSettings"
-        >
-          模型配置
-        </ElButton>
-        <ElButton
-          link
-          :disabled="busy || !!pendingPayload"
-          @click="clearConversation"
-        >
-          开始新对话
-        </ElButton>
-      </div>
-      <ElForm
-        v-if="showSettings && status?.admin"
-        label-position="top"
-        class="assistant-card"
-        @submit.prevent="configure"
-      >
-        <ElAlert
-          title="配置作用于本部署。发送的描述与当前草稿将交给所配置的模型服务处理。"
-          type="info"
-          :closable="false"
-        />
-        <ElFormItem label="启用 AI 助手">
-          <ElSwitch v-model="config.enabled" aria-label="启用 AI 助手" />
-        </ElFormItem>
-        <ElFormItem label="接口基础地址">
-          <ElInput
-            v-model="config.baseUrl"
-            aria-label="接口基础地址"
-            placeholder="https://服务地址/v1"
-          />
-        </ElFormItem>
-        <ElFormItem label="模型名">
-          <ElInput
-            v-model="config.model"
-            aria-label="模型名"
-            placeholder="服务商提供的模型 ID"
-          />
-        </ElFormItem>
-        <ElFormItem label="API 密钥">
-          <ElInput
-            v-model="config.apiKey"
-            aria-label="API 密钥"
-            type="password"
-            autocomplete="new-password"
-            :placeholder="
-              status.config?.hasKey
-                ? '已配置；留空保留，更换地址需重新填写'
-                : '本地无鉴权模型可留空'
-            "
-          />
-        </ElFormItem>
-        <ElFormItem label="清除原密钥">
-          <ElSwitch v-model="config.clearKey" aria-label="清除原密钥" />
-        </ElFormItem>
-        <ElButton
-          type="primary"
-          native-type="submit"
-          :loading="configuring"
-          :disabled="sending || saving"
-        >
-          保存配置
-        </ElButton>
-      </ElForm>
-      <ElAlert
-        v-if="!status?.ready && !loading"
-        title="请由管理员打开“模型配置”，填写兼容 OpenAI 的接口地址、模型名及密钥。"
-        type="info"
-        :closable="false"
-      />
-      <p class="assistant-intro">
-        描述一家客户，或告诉我想查找哪家客户。我会整理资料供你核对，保存后进入公海。仅发送必要的客户信息。
-      </p>
-      <div class="assistant-conversation" aria-live="polite">
-        <div
-          v-for="(message, index) in messages"
-          :key="index"
-          class="assistant-message"
-        >
-          <strong>{{ message.role }}</strong>
-          <p>{{ message.text }}</p>
-        </div>
-        <p v-if="sending">正在理解你的需求…</p>
-      </div>
-      <ElAlert v-if="error" :title="error" type="error" :closable="false" />
-      <div v-if="result?.action === 'search'" class="assistant-results">
-        <div
-          v-for="(item, index) in result.items"
-          :key="item.id"
-          class="assistant-card"
-        >
-          <ElButton link type="primary" @click="viewRecord(item.path)">
-            {{ index + 1 }}. {{ item.name }}
-          </ElButton>
-          <p>{{ [item.region, item.industry].filter(Boolean).join(' · ') }}</p>
-        </div>
-      </div>
-      <ElForm
-        v-if="draft"
-        label-position="top"
-        class="assistant-card"
-        @submit.prevent="save"
-      >
-        <div class="assistant-toolbar">
-          <strong>客户信息</strong><ElTag :type="saved ? 'success' : 'warning'">
-            {{ saved ? '已保存至公海' : '待核对，未保存' }}
-          </ElTag>
-        </div>
-        <ElFormItem
-          v-for="[key, label] in allowedFields"
-          :key="key"
-          :label="label"
-          :required="key === 'name'"
-        >
-          <ElInput
-            v-model="draft[key]"
-            :aria-label="label"
-            :type="key === 'notes' ? 'textarea' : 'text'"
-            :maxlength="key === 'notes' ? 2000 : 200"
-            :disabled="!!saved || !!pendingPayload || busy"
-          />
-        </ElFormItem>
-        <template v-if="saved">
-          <ElAlert :title="saved.message" type="success" :closable="false" />
-          <ElButton
-            v-if="saved.path"
-            link
-            type="primary"
-            @click="viewRecord(saved.path)"
+    <template #header>
+      <div class="assistant-heading">
+        <strong>玄脑 AI</strong>
+        <div class="assistant-heading-actions">
+          <button
+            class="assistant-icon-button"
+            type="button"
+            title="开始新对话"
+            aria-label="开始新对话"
+            :disabled="busy || !!pendingPayload"
+            @click="clearConversation"
           >
-            查看客户
-          </ElButton>
-          <ElButton :disabled="busy" @click="clearConversation">
-            继续录入下一家
-          </ElButton>
-        </template>
-        <ElButton
-          v-else
-          type="primary"
-          native-type="submit"
-          :loading="saving"
-          :disabled="
-            sending || configuring || !status?.writable.includes('name')
-          "
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button
+            v-if="status?.admin"
+            class="assistant-icon-button"
+            type="button"
+            title="助手设置"
+            aria-label="助手设置"
+            :disabled="busy"
+            @click="showSettings = true"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 17h16M8 4v6M16 14v6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </template>
+    <div class="assistant-chat">
+      <div
+        ref="messageList"
+        class="assistant-messages"
+        role="log"
+        aria-label="对话消息"
+        aria-live="polite"
+      >
+        <div class="assistant-row">
+          <div class="assistant-bubble">你好，想让我帮你做什么？</div>
+        </div>
+        <div
+          v-for="message in messages"
+          :key="message.id"
+          class="assistant-row"
+          :class="{ 'is-user': message.role === 'user' }"
         >
-          {{ pendingPayload ? '核对并重试' : '保存到公海' }}
-        </ElButton>
-      </ElForm>
-      <ElForm class="assistant-composer" @submit.prevent="send">
+          <div class="assistant-bubble">
+            <p>{{ message.text }}</p>
+            <div v-if="message.links?.length" class="assistant-links">
+              <button
+                v-for="(link, index) in message.links"
+                :key="link.id"
+                type="button"
+                @click="viewRecord(link.path)"
+              >
+                {{ message.links.length > 1 ? `${index + 1}. ` : ''
+                }}{{ link.name }}
+              </button>
+            </div>
+            <button
+              v-if="
+                message.confirmation &&
+                message.confirmation === requestId &&
+                canConfirm &&
+                !pendingPayload
+              "
+              class="assistant-confirm"
+              type="button"
+              :disabled="busy"
+              @click="send('确认保存')"
+            >
+              确认保存
+            </button>
+          </div>
+        </div>
+        <div v-if="sending || saving" class="assistant-row">
+          <div class="assistant-bubble assistant-thinking">
+            {{ saving ? '正在保存…' : '正在回复…' }}
+          </div>
+        </div>
+      </div>
+      <form class="assistant-composer" @submit.prevent="send()">
         <ElInput
+          ref="composer"
           v-model="input"
           type="textarea"
-          :rows="3"
+          :autosize="{ minRows: 1, maxRows: 4 }"
           maxlength="4000"
-          show-word-limit
           aria-label="给 AI 助手的消息"
-          placeholder="描述客户名称、地区、联系人及需求，也可以继续补充草稿…"
-          :disabled="!status?.ready || busy || !!pendingPayload"
+          placeholder="说说你想做什么…"
+          @keydown="keydown"
         />
-        <ElButton
-          type="primary"
-          native-type="submit"
-          :loading="sending"
-          :disabled="
-            !status?.ready || busy || !input.trim() || !!pendingPayload
-          "
+        <button
+          class="assistant-send"
+          type="submit"
+          aria-label="发送"
+          title="发送"
+          :disabled="busy || !input.trim()"
         >
-          发送
-        </ElButton>
-      </ElForm>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 19V5m-6 6 6-6 6 6" />
+          </svg>
+        </button>
+      </form>
     </div>
+  </ElDialog>
+  <ElDialog
+    v-model="showSettings"
+    title="助手设置"
+    width="min(480px, calc(100vw - 32px))"
+    append-to-body
+    :close-on-click-modal="false"
+  >
+    <ElForm
+      v-if="status?.admin"
+      label-position="top"
+      @submit.prevent="configure"
+    >
+      <ElFormItem label="启用助手">
+        <ElSwitch v-model="config.enabled" aria-label="启用助手" />
+      </ElFormItem>
+      <ElFormItem label="接口基础地址">
+        <ElInput
+          v-model="config.baseUrl"
+          aria-label="接口基础地址"
+          placeholder="https://服务地址/v1"
+        />
+      </ElFormItem>
+      <ElFormItem label="模型名">
+        <ElInput v-model="config.model" aria-label="模型名" />
+      </ElFormItem>
+      <ElFormItem label="API 密钥">
+        <ElInput
+          v-model="config.apiKey"
+          type="password"
+          aria-label="API 密钥"
+          autocomplete="new-password"
+          :placeholder="
+            status.config?.hasKey
+              ? '已配置；留空保留，更换地址需重新填写'
+              : '本地无鉴权模型可留空'
+          "
+        />
+      </ElFormItem>
+      <ElFormItem label="清除原密钥">
+        <ElSwitch v-model="config.clearKey" aria-label="清除原密钥" />
+      </ElFormItem>
+      <ElAlert
+        v-if="settingsError"
+        :title="settingsError"
+        type="error"
+        :closable="false"
+      />
+      <ElButton type="primary" native-type="submit" :loading="configuring">
+        保存设置
+      </ElButton>
+    </ElForm>
   </ElDialog>
 </template>
 
@@ -490,20 +567,18 @@ function viewRecord(path: string) {
   border: 0;
   border-radius: 50%;
   box-shadow: none;
-  transition: background-color 160ms ease;
 }
 
 .assistant-orb:hover {
   background: #4053cb;
 }
 
-.assistant-orb:focus-visible {
-  outline: 3px solid var(--el-color-primary);
-  outline-offset: 4px;
-}
-
-.assistant-orb:active {
-  background: #3546b3;
+.assistant-orb:focus-visible,
+.assistant-icon-button:focus-visible,
+.assistant-send:focus-visible,
+.assistant-confirm:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 3px;
 }
 
 :global(.assistant-chat-dialog.el-dialog) {
@@ -512,36 +587,192 @@ function viewRecord(path: string) {
   bottom: max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  height: min(680px, calc(100dvh - 48px));
+  height: min(560px, calc(100dvh - 48px));
+  padding: 0;
   margin: 0;
-  border: 1px solid var(--el-border-color);
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 16px;
+}
+
+:global(.assistant-chat-dialog .el-dialog__header) {
+  padding: 16px 48px 14px 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+:global(.assistant-chat-dialog .el-dialog__headerbtn) {
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
 }
 
 :global(.assistant-chat-dialog .el-dialog__body) {
   flex: 1;
   min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.assistant-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+}
+
+.assistant-heading-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.assistant-icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.assistant-icon-button:hover {
+  background: var(--el-fill-color-light);
+}
+
+.assistant-icon-button svg,
+.assistant-send svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.assistant-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.assistant-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.assistant-composer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+.assistant-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.assistant-row.is-user {
+  justify-content: flex-end;
+}
+
+.assistant-bubble {
+  max-width: 92%;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--el-text-color-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--el-fill-color-light);
+  border-radius: 4px 14px 14px;
+}
+
+.is-user .assistant-bubble {
+  color: #fff;
+  background: #4f64e8;
+  border-radius: 14px 4px 14px 14px;
+}
+
+.assistant-thinking {
+  color: var(--el-text-color-secondary);
+}
+
+.assistant-links {
   display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.assistant-links button {
+  padding: 0;
+  color: var(--el-color-primary);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.assistant-confirm {
+  padding: 5px 12px;
+  margin-top: 12px;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 16px;
+}
+
+.assistant-composer {
+  display: flex;
   flex-shrink: 0;
   gap: 10px;
-  padding-top: 12px;
-  margin-top: auto;
-  background: var(--el-bg-color);
+  align-items: flex-end;
+  padding: 14px 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.assistant-composer :deep(.el-textarea__inner) {
+  min-height: 38px;
+  padding: 9px 12px;
+  resize: none;
+  background: var(--el-fill-color-light);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.assistant-send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 1px;
+  color: #fff;
+  cursor: pointer;
+  background: #4f64e8;
+  border: 0;
+  border-radius: 50%;
+}
+
+.assistant-send:disabled,
+.assistant-icon-button:disabled,
+.assistant-confirm:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 @media (max-width: 640px) {
   :global(.assistant-chat-dialog.el-dialog) {
     right: max(16px, env(safe-area-inset-right));
     bottom: max(16px, env(safe-area-inset-bottom));
-    height: min(640px, calc(100dvh - 32px));
+    height: min(560px, calc(100dvh - 32px));
   }
 
   .assistant-orb {
@@ -550,57 +781,5 @@ function viewRecord(path: string) {
     width: 54px;
     height: 54px;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .assistant-orb {
-    transition: none;
-  }
-}
-
-.assistant-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 100%;
-}
-
-.assistant-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-
-.assistant-intro {
-  line-height: 1.7;
-  color: var(--el-text-color-secondary);
-}
-
-.assistant-card {
-  padding: 16px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 10px;
-}
-
-.assistant-message {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.assistant-message p {
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.assistant-results {
-  display: grid;
-  gap: 8px;
-}
-
-
-.assistant-card .assistant-toolbar {
-  margin-bottom: 16px;
 }
 </style>

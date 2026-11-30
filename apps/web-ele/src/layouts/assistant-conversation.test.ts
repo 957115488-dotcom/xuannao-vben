@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  conversationCommand,
+  describeCustomer,
+} from './assistant-conversation';
+
+describe('assistant conversational customer intake', () => {
+  it('only treats explicit standalone confirmation as a save command', () => {
+    for (const text of ['确认保存', '确认录入。', ' 保存！ ', '保存到公海'])
+      expect(conversationCommand(text)).toBe('save');
+    for (const text of [
+      '不要确认保存',
+      '确认保存前先把电话改一下',
+      '客户说“确认保存”',
+      '不要保存，电话还没确认',
+    ])
+      expect(conversationCommand(text)).toBe('message');
+    expect(conversationCommand('不要保存')).toBe('cancel');
+    expect(conversationCommand('核对并重试')).toBe('retry');
+  });
+  it('asks for missing required information without inventing data', () => {
+    const result = describeCustomer({
+      region: '苏州',
+      contactPhone: '13800138000',
+    });
+    expect(result).toContain('还缺客户名称');
+    expect(result).not.toContain('确认录入公海吗');
+    expect(result).not.toContain('行业：');
+    expect(
+      describeCustomer({ name: '客户甲', contactPhone: '13800138000' }),
+    ).toContain('联系人怎么称呼');
+  });
+  it('summarizes known fields and asks for conversational confirmation', () => {
+    const result = describeCustomer({ name: '客户甲', region: '上海' });
+    expect(result).toContain('客户名称：客户甲');
+    expect(result).toContain('地区：上海');
+    expect(result).toContain('回复“确认保存”');
+    expect(result).not.toContain('已保存');
+  });
+});

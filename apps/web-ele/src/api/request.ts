@@ -97,6 +97,8 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
   // 通用的错误处理,如果没有进入上面的错误处理逻辑，就会进入这里
   client.addResponseInterceptor(
     errorMessageResponseInterceptor((msg: string, error) => {
+      // The assistant renders failures as conversation replies, without duplicate toasts.
+      if ((error?.config as { assistantConversation?: boolean } | undefined)?.assistantConversation) return;
       if (
         (error?.config as { suppress404Message?: boolean } | undefined)
           ?.suppress404Message &&
