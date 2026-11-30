@@ -31,7 +31,7 @@ interface RecordLink {
   path: string;
 }
 interface Result {
-  action: 'draft' | 'help' | 'search';
+  action: 'draft' | 'help' | 'reply' | 'search';
   message: string;
   customer?: CustomerDraft;
   items?: RecordLink[];
@@ -56,6 +56,18 @@ const canConfirm = ref(false);
 const requestId = ref('');
 const pendingPayload = ref<{ requestId: string; customer: CustomerDraft }>();
 const messages = ref<Message[]>([]);
+const history = ref<{ role: 'assistant' | 'user'; content: string }[]>([]);
+function rememberTurn(user: string, assistant: string) {
+  history.value.push(
+    { role: 'user', content: user },
+    { role: 'assistant', content: assistant },
+  );
+  while (
+    history.value.length > 16 ||
+    history.value.reduce((size, item) => size + item.content.length, 0) > 24_000
+  )
+    history.value.splice(0, 2);
+}
 const messageList = ref<HTMLElement>();
 const composer = ref<InstanceType<typeof ElInput>>();
 const busy = computed(() => sending.value || saving.value);
@@ -81,6 +93,7 @@ watch(
   () => {
     generation++;
     messages.value = [];
+    history.value = [];
     draft.value = undefined;
     requestId.value = '';
     canConfirm.value = false;
@@ -178,6 +191,10 @@ async function saveCustomer() {
         ? [{ id: result.id, name: '查看客户', path: result.path }]
         : undefined,
     });
+    rememberTurn(
+      '确认保存当前客户草稿',
+      `平台保存结果：${customer.name}已录入公海。当前草稿已清空。`,
+    );
     pendingPayload.value = undefined;
     draft.value = undefined;
     canConfirm.value = false;
@@ -223,7 +240,7 @@ async function send(text?: string) {
     }
     return;
   }
-  if (command === 'save' || command === 'retry') {
+  if ((command === 'save' || command === 'retry') && draft.value) {
     await saveCustomer();
     return;
   }
@@ -232,6 +249,7 @@ async function send(text?: string) {
     requestId.value = '';
     canConfirm.value = false;
     append('assistant', '好的，这份草稿已取消，没有保存。');
+    rememberTurn(message, '当前客户草稿已取消，没有保存。');
     return;
   }
   sending.value = true;
@@ -247,10 +265,15 @@ async function send(text?: string) {
       input.value = message;
       return;
     }
+    const previousConfirmation = canConfirm.value;
     canConfirm.value = false;
     const response = await requestClient.post<Result>(
       '/assistant/message',
-      { message, ...(draft.value ? { draft: draft.value } : {}) },
+      {
+        message,
+        history: history.value,
+        ...(draft.value ? { draft: draft.value } : {}),
+      },
       chatRequest,
     );
     if (current !== generation) return;
@@ -265,7 +288,12 @@ async function send(text?: string) {
       append('assistant', describeCustomer(draft.value), {
         confirmation: complete ? requestId.value : undefined,
       });
-    } else append('assistant', response.message, { links: response.items });
+      rememberTurn(message, describeCustomer(draft.value));
+    } else {
+      canConfirm.value = previousConfirmation;
+      append('assistant', response.message, { links: response.items });
+      rememberTurn(message, response.message);
+    }
   } catch (error_) {
     if (current !== generation) return;
     const response = (
@@ -273,9 +301,8 @@ async function send(text?: string) {
     ).response;
     append(
       'assistant',
-      response?.status === 403
-        ? response.data?.message || '当前账号没有执行这个操作的权限。'
-        : '这次没能处理完成，没有自动保存客户。你的输入已保留，可以再试一次。',
+      response?.data?.message ||
+        '暂时连接不上助手服务，你的输入已保留，请稍后重试。',
     );
     input.value = message;
   } finally {
