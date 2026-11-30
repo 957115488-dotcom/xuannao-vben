@@ -440,6 +440,8 @@ test('AI assistant uses real CRM authorization, persistence and isolated model t
       };
       response = await call('/assistant/message', root, 'POST', {
         message: '我叫什么名字？',
+        contextVersion: (await call('/assistant/status', root)).data
+          .contextVersion,
         history,
       });
       assert.equal(response.data.message, '你刚才说你叫小林。');
@@ -578,7 +580,16 @@ test('OpenAI Responses adapts natural replies and tools without weakening valida
     { role: 'assistant', content: '你好，小林。' },
   ];
   const count = store.load().resources.length;
-  const reply = await send({ message: '你好', history });
+  const status = await (
+    await fetch(`${base}/assistant/status`, {
+      headers: { Authorization: `Bearer ${auth.data.accessToken}` },
+    })
+  ).json();
+  const reply = await send({
+    message: '你好',
+    history,
+    contextVersion: status.data.contextVersion,
+  });
   assert.equal(reply.status, 200);
   assert.equal(reply.data.message, '你好，小林。');
   const request = requests.at(-1);

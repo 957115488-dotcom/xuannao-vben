@@ -24,6 +24,7 @@ import {
 
 interface Status {
   ready: boolean;
+  contextVersion: string;
 }
 interface RecordLink {
   id: string;
@@ -52,6 +53,7 @@ const input = ref('');
 const statusProblem = ref('');
 const draft = ref<CustomerDraft>();
 const status = ref<Status>();
+const contextVersion = ref('');
 const canConfirm = ref(false);
 const requestId = ref('');
 const pendingPayload = ref<{ requestId: string; customer: CustomerDraft }>();
@@ -100,6 +102,7 @@ watch(
     pendingPayload.value = undefined;
     input.value = '';
     status.value = undefined;
+    contextVersion.value = '';
     open.value = false;
     statusProblem.value = '';
   },
@@ -112,6 +115,19 @@ async function refreshStatus() {
       chatRequest,
     );
     if (current !== generation) return;
+    if (contextVersion.value && contextVersion.value !== value.contextVersion) {
+      history.value = [];
+      messages.value = [];
+      draft.value = undefined;
+      canConfirm.value = false;
+      // Preserve the idempotency key if a previous save is still unconfirmed.
+      if (!pendingPayload.value) requestId.value = '';
+      append(
+        'assistant',
+        '账号信息或权限已更新，旧对话上下文已清除。现在按你的最新权限继续服务。',
+      );
+    }
+    contextVersion.value = value.contextVersion;
     status.value = value;
     statusProblem.value = '';
   } catch {
@@ -254,8 +270,13 @@ async function send(text?: string) {
   }
   sending.value = true;
   try {
-    if (!status.value?.ready) await refreshStatus();
+    await refreshStatus();
     if (current !== generation) return;
+    if (
+      messages.value.at(-1)?.role !== 'user' ||
+      messages.value.at(-1)?.text !== message
+    )
+      append('user', message);
     if (!status.value?.ready) {
       append(
         'assistant',
@@ -271,6 +292,7 @@ async function send(text?: string) {
       '/assistant/message',
       {
         message,
+        contextVersion: status.value.contextVersion,
         history: history.value,
         ...(draft.value ? { draft: draft.value } : {}),
       },
@@ -299,6 +321,8 @@ async function send(text?: string) {
     const response = (
       error_ as { response?: { status?: number; data?: { message?: string } } }
     ).response;
+    if (response?.status === 409) await refreshStatus();
+    if (current !== generation) return;
     append(
       'assistant',
       response?.data?.message ||
