@@ -50,6 +50,16 @@ const router = useRouter();
 const open = ref(false);
 const saving = ref(false);
 const sending = ref(false);
+const longWait = ref(false);
+let waitHintTimer: ReturnType<typeof setTimeout> | undefined;
+watch(sending, (value) => {
+  clearTimeout(waitHintTimer);
+  longWait.value = false;
+  if (value)
+    waitHintTimer = setTimeout(() => {
+      longWait.value = true;
+    }, 15_000);
+});
 const input = ref('');
 const statusProblem = ref('');
 const draft = ref<CustomerDraft>();
@@ -75,6 +85,7 @@ const messageList = ref<HTMLElement>();
 const composer = ref<InstanceType<typeof ElInput>>();
 const busy = computed(() => sending.value || saving.value);
 const chatRequest = { timeout: 75_000, assistantConversation: true };
+const modelRequest = { ...chatRequest, timeout: 140_000 };
 let generation = 0;
 async function scrollToLatest() {
   await nextTick();
@@ -157,6 +168,7 @@ onMounted(() => {
   );
 });
 onBeforeUnmount(() => {
+  clearTimeout(waitHintTimer);
   generation++;
   window.removeEventListener('xuannao:assistant-open', launchFromPage);
   window.removeEventListener(
@@ -297,7 +309,7 @@ async function send(text?: string) {
         history: history.value,
         ...(draft.value ? { draft: draft.value } : {}),
       },
-      chatRequest,
+      modelRequest,
     );
     if (current !== generation) return;
     if (response.action === 'draft' && response.customer) {
@@ -433,7 +445,13 @@ function viewRecord(path: string) {
         </div>
         <div v-if="sending || saving" class="assistant-row">
           <div class="assistant-bubble assistant-thinking">
-            {{ saving ? '正在保存…' : '正在回复…' }}
+            {{
+              saving
+                ? '正在保存…'
+                : longWait
+                  ? '模型仍在处理，请稍候…'
+                  : '正在回复…'
+            }}
           </div>
         </div>
       </div>
