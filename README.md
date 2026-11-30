@@ -1,157 +1,151 @@
-<div align="center">
-  <a href="https://github.com/anncwb/vue-vben-admin">
-    <img alt="VbenAdmin Logo" width="215" src="https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp">
-  </a>
-  <br>
-  <br>
+# 玄脑企业管理系统
 
-[![license](https://img.shields.io/github/license/anncwb/vue-vben-admin.svg)](LICENSE)
+玄脑企业管理系统（Xuannao）是面向企业日常经营与内部协作的业务平台，覆盖客户与销售、产品与研发、项目交付、人事办公和财务管理，并通过统一的账号、组织、角色和数据权限管理各业务模块。
 
-  <h1>Vue Vben Admin</h1>
-</div>
+本仓库包含基于 Vue Vben Admin 扩展的业务前端、Node.js 后端、数据库结构与迁移脚本。当前主要业务应用为 Element Plus 版本：`apps/web-ele`，配套后端为 `apps/rbac-server`。
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=vbenjs_vue-vben-admin&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=vbenjs_vue-vben-admin) [![codeql](https://github.com/vbenjs/vue-vben-admin/actions/workflows/codeql.yml/badge.svg)](https://github.com/vbenjs/vue-vben-admin/actions/workflows/codeql.yml) [![build](https://github.com/vbenjs/vue-vben-admin/actions/workflows/build.yml/badge.svg)](https://github.com/vbenjs/vue-vben-admin/actions/workflows/build.yml) [![ci](https://github.com/vbenjs/vue-vben-admin/actions/workflows/ci.yml/badge.svg)](https://github.com/vbenjs/vue-vben-admin/actions/workflows/ci.yml) [![deploy](https://github.com/vbenjs/vue-vben-admin/actions/workflows/deploy.yml/badge.svg)](https://github.com/vbenjs/vue-vben-admin/actions/workflows/deploy.yml)
+## 业务范围
 
-**English** | [中文](./README.zh-CN.md) | [日本語](./README.ja-JP.md)
+| 模块 | 当前代码覆盖的主要业务 |
+| --- | --- |
+| 客户管理 | 客户建档、公海录入与领取、客户分配与转交、联系人、客户服务与回访 |
+| 销售管理 | 销售线索、拜访跟进、商机、报价、合同、回款计划、销售目标与销售交接 |
+| 产品管理 | 产品档案、路线图、用户调研、竞品分析、需求文档、原型、方案评审与效果验证 |
+| 研发管理 | 需求承接、迭代与任务、技术评审、测试用例与执行、缺陷、版本发布及部署记录 |
+| 项目交付 | 项目立项、计划与里程碑、任务、风险、变更、交付验收、运维交接与结项复盘 |
+| 人事管理 | 员工档案、入转调离、考勤请假、培训考试、绩效、薪酬与员工自助 |
+| 行政办公 | 采购、供应商、资产、办公用品、会议、用印、行政合同与制度文件 |
+| 财务管理 | 账户与往来单位、费用报销、应收应付、收付款、发票、银行流水、预算与结账 |
+| 系统管理 | 用户、部门、角色、资源授权、字段权限、操作日志与密码管理 |
 
-## Introduction
+以上为代码中的业务范围，不代表所有业务分支均已完成独立验收。具体部署应结合实际角色、数据和流程进行页面验收。
 
-Vue Vben Admin is a free and open source middle and back-end template. Using the latest `vue3`, `vite`, `TypeScript` and other mainstream technology development, the out-of-the-box middle and back-end front-end solutions can also be used for learning reference.
+## 业务与权限约定
 
-## Upgrade Notice
+- 用户通过业务页面完成操作，列表、表单、详情和关联记录提供可发现的入口。
+- 后端按当前用户的租户、角色、部门及资源授权校验访问范围，并控制字段读取和修改权限。
+- 审批、作废、取消、领取和转交等操作遵守各模块的业务状态和关联约束。
+- 业务操作保留审计或单据历史，附件访问需校验相关业务权限。
+- 业务主键使用雪花编码，接口以字符串传递；表格序号按展示顺序和分页计算，不作为数据库字段。
+- 正式持久化数据库不自动生成演示账号或演示业务数据；隔离的回归测试保留测试夹具。
 
-This is the latest version, 5.0, and it is not compatible with previous versions. If you are starting a new project, it is recommended to use the latest version. If you wish to view the old version, please use the [v2 branch](https://github.com/vbenjs/vue-vben-admin/tree/v2).
+## 技术结构
 
-## Features
+| 层次     | 主要技术与位置                                             |
+| -------- | ---------------------------------------------------------- |
+| 业务前端 | Vue 3、TypeScript、Element Plus、Vite；`apps/web-ele`      |
+| 业务后端 | Node.js ES Modules；`apps/rbac-server`                     |
+| 数据存储 | MySQL 关系型业务存储；另保留 SQLite 适配与隔离测试支持     |
+| 数据模型 | 版本化关系模型、建表 SQL、迁移脚本与结构指纹校验           |
+| 工程管理 | pnpm workspace、Turborepo、共享组件及工程配置              |
+| 验证工具 | Node.js Test Runner、Vitest、Vue TypeScript 检查与生产构建 |
 
-- **Latest Technology Stack**: Developed with cutting-edge front-end technologies like Vue 3 and Vite
-- **TypeScript**: A language for application-scale JavaScript
-- **Themes**: Multiple theme colors available with customizable options
-- **Internationalization**: Comprehensive built-in internationalization support
-- **Permissions**: Built-in solution for dynamic route-based permission generation
+其他 UI 版本、playground 和框架文档作为基础工程保留；当前企业业务以 `apps/web-ele` 为准。
 
-## Preview
+## 目录说明
 
-- [Vben Admin](https://vben.pro/) - Full version Chinese site
-
-Test Account: vben/123456
-
-<div align="center">
-  <img alt="VbenAdmin Logo" width="100%" src="https://anncwb.github.io/anncwb/images/preview1.png">
-  <img alt="VbenAdmin Logo" width="100%" src="https://anncwb.github.io/anncwb/images/preview2.png">
-  <img alt="VbenAdmin Logo" width="100%" src="https://anncwb.github.io/anncwb/images/preview3.png">
-</div>
-
-### Use Gitpod
-
-Open the project in Gitpod (free online dev environment for GitHub) and start coding immediately.
-
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/vbenjs/vue-vben-admin)
-
-## Documentation
-
-[Document](https://doc.vben.pro/)
-
-## Install and Use
-
-1. Get the project code
-
-```bash
-git clone https://github.com/vbenjs/vue-vben-admin.git
+```text
+apps/
+  web-ele/                 企业业务前端
+  rbac-server/             业务接口、权限、存储与后端测试
+    relational/            当前关系模型及映射
+    mysql/                 MySQL 适配及建表 SQL
+packages/                  共享组件、布局、请求与工具
+internal/                  工程配置与构建工具
+scripts/                   启动、数据库迁移及维护脚本
+docs/                      业务说明、验收记录及基础框架文档
+start-element-plus.cmd     Windows 本地启动入口
 ```
 
-2. Install dependencies
+## 本地运行
+
+### 环境准备
+
+- Node.js：`^22.18.0` 或 `^24.12.0`，以根目录 `package.json` 为准。
+- pnpm：项目指定 `11.16.0`。
+- 使用 MySQL 时，需要已配置的业务库、匹配的表结构，以及已初始化的真实管理员和组织权限。
 
 ```bash
-cd vue-vben-admin
-npm i -g corepack
-pnpm install
+git clone https://github.com/957115488-dotcom/xuannao-vben.git
+cd xuannao-vben
+pnpm install --frozen-lockfile
 ```
 
-3. Run
+### 配置数据库
+
+在本地创建 `apps/rbac-server/.env.local`，根据部署环境配置以下字段。尖括号内容需要替换为真实配置，不是可直接使用的账号或密码。
+
+```dotenv
+RBAC_STORAGE=mysql
+RBAC_SCHEMA=relational
+RBAC_ID_STRATEGY=snowflake
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=<数据库用户>
+MYSQL_PASSWORD=<数据库密码>
+MYSQL_DATABASE=<业务数据库名称>
+SNOWFLAKE_NODE_ID=2
+RBAC_MATERIAL_DIR=<业务附件目录绝对路径>
+```
+
+多实例部署需要为各实例分配不同的雪花节点编号。当前关系结构以 `apps/rbac-server/relational/schema.json` 为准，版本为 **12**。
+
+仓库不包含可直接登录的业务数据库，也不提供默认演示账号。首次部署需要单独完成数据库和真实管理员初始化；仅克隆代码、安装依赖不能完成这一步。
+
+已有业务库可先执行只读结构检查：
 
 ```bash
-pnpm dev
+node scripts/research/upgrade-schema.mjs --check
 ```
 
-4. Build
+### 启动服务
 
 ```bash
-pnpm build
+node scripts/start-rbac.mjs
 ```
 
-## Change Log
+Windows 也可运行根目录的 `start-element-plus.cmd`。
 
-[CHANGELOG](https://github.com/vbenjs/vue-vben-admin/releases)
+- 前端入口：<http://127.0.0.1:5777>
+- 后端端口：`7133`
+- 使用已配置的真实账号登录；可见菜单由权限决定。
+- 日志及进程信息位于本地 `.rbac-runtime/`。
 
-## How to Contribute
+启动器在关系型 MySQL 模式下会执行支持的结构升级和权限范围迁移。升级已有业务库前应备份数据库及附件，并核对迁移脚本；不要将迁移或清理脚本当作日常启动命令随意执行。
 
-You are very welcome to join! [Raise an issue](https://github.com/anncwb/vue-vben-admin/issues/new/choose) or submit a Pull Request.
+## 开发验证
 
-**Pull Request Process:**
+```bash
+# 后端回归测试
+pnpm --filter @vben/rbac-server test
 
-1. Fork the code
-2. Create your branch: `git checkout -b feat/xxxx`
-3. Submit your changes: `git commit -am 'feat(function): add xxxxx'`
-4. Push your branch: `git push origin feat/xxxx`
-5. Submit `pull request`
+# 前端单元测试
+pnpm test:unit
 
-## Git Contribution Submission Specification
+# 全仓类型检查
+pnpm check:type
 
-Reference [vue](https://github.com/vuejs/vue/blob/dev/.github/COMMIT_CONVENTION.md) specification ([Angular](https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-angular))
+# Element Plus 业务应用生产构建
+pnpm build:ele
+```
 
-- `feat` Add new features
-- `fix` Fix the problem/BUG
-- `style` The code style is related and does not affect the running result
-- `perf` Optimization/performance improvement
-- `refactor` Refactor
-- `revert` Undo edit
-- `test` Test related
-- `docs` Documentation/notes
-- `chore` Dependency update/scaffolding configuration modification etc.
-- `ci` Continuous integration
-- `types` Type definition file changes
+需要外部数据库的集成测试应连接独立验证库。功能修改还需要检查页面入口、表单操作、保存结果和权限控制，接口成功不能替代页面验收。
 
-## Browser Support
+## 数据与仓库边界
 
-Tailwind CSS v4.0 is designed for Safari 16.4+, Chrome 111+, and Firefox 128+
+Git 仓库保存工程代码、数据库结构、迁移脚本和相关文档，不保存本地业务数据：
 
-Support modern browsers, not IE
+- `apps/rbac-server/.env.local`：本地连接参数与密码。
+- `apps/rbac-server/data/`：本地数据库、业务附件及运行所需的数据文件。
+- `.rbac-runtime/`：日志、验收产物、备份及临时工具。
+- `node_modules/`、构建产物与本地归档。
 
-| [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png" alt="Edge" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Edge | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png" alt="Firefox" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Firefox | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png" alt="Chrome" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Chrome | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png" alt="Safari" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Safari |
-| :-: | :-: | :-: | :-: |
-| last 2 versions | last 2 versions | last 2 versions | last 2 versions |
+若附件目录配置在项目外，也需要单独备份。推送或拉取工程代码不会同步这些业务数据。
 
-## Maintainer
+## 后续方向
 
-[@Vben](https://github.com/anncwb)
+AI 助手目前处于方案规划阶段，尚未接入业务执行。计划先支持页面导航、客户查询、自然语言录入客户、补充联系人和跟进记录，并复用现有权限、业务校验及审计机制。
 
-## Star History
+## 基础框架与许可证
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=vbenjs/vue-vben-admin&type=Date)](https://star-history.dera.page/#vbenjs/vue-vben-admin&Date)
-
-## Donate
-
-If you think this project is helpful to you, you can help the author buy a cup of coffee to show your support!
-
-![donate](https://unpkg.com/@vbenjs/static-source@0.1.7/source/sponsor.png)
-
-<a style="display: block;width: 100px;height: 50px;line-height: 50px; color: #fff;text-align: center; background: #408aee;border-radius: 4px;" href="https://www.paypal.com/paypalme/cvvben">Paypal Me</a>
-
-## Contributors
-
-<a href="https://openomy.app/github/vbenjs/vue-vben-admin" target="_blank" style="display: block; width: 100%;" align="center">
-  <img src="https://openomy.app/svg?repo=vbenjs/vue-vben-admin&chart=bubble&latestMonth=3" target="_blank" alt="Contribution Leaderboard" style="display: block; width: 100%;" />
- </a>
-
-<a href="https://github.com/vbenjs/vue-vben-admin/graphs/contributors">
-  <img alt="Contributors" src="https://contrib.rocks/image?repo=vbenjs/vue-vben-admin" />
-</a>
-
-## Discord
-
-- [Github Discussions](https://github.com/anncwb/vue-vben-admin/discussions)
-
-## License
-
-[MIT © Vben-2020](./LICENSE)
+本项目基于 [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin) 扩展开发，保留原框架版权声明及 [MIT License](./LICENSE)。感谢原项目及相关开源组件的贡献者。
