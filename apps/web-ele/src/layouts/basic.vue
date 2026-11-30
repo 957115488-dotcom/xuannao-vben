@@ -204,6 +204,7 @@ watch(
 
 <template>
   <BasicLayout
+    style="--vben-back-top-bottom: 96px"
     :avatar
     :text="userStore.userInfo?.realName"
     @clear-preferences-and-logout="handleLogout"

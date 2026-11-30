@@ -14,7 +14,7 @@ import { useAccessStore } from '@vben/stores';
 import {
   ElAlert,
   ElButton,
-  ElDrawer,
+  ElDialog,
   ElForm,
   ElFormItem,
   ElInput,
@@ -274,11 +274,16 @@ function viewRecord(path: string) {
       <span aria-hidden="true">AI</span>
     </button>
   </Teleport>
-  <ElDrawer
+  <ElDialog
     v-model="open"
+    class="assistant-chat-dialog"
     title="玄脑 AI 助手"
-    size="min(540px, 100vw)"
+    width="min(460px, calc(100vw - 32px))"
+    top="0"
     append-to-body
+    :modal="false"
+    :modal-penetrable="true"
+    :lock-scroll="false"
     :close-on-click-modal="false"
   >
     <div class="assistant-panel" v-loading="loading">
@@ -461,7 +466,7 @@ function viewRecord(path: string) {
         </ElButton>
       </ElForm>
     </div>
-  </ElDrawer>
+  </ElDialog>
 </template>
 
 <style scoped>
@@ -481,21 +486,15 @@ function viewRecord(path: string) {
   color: #fff;
   letter-spacing: 1px;
   cursor: pointer;
-  background:
-    radial-gradient(circle at 30% 20%, #ffffffb3, transparent 45%),
-    linear-gradient(145deg, #20c9d8, #4865e8 60%, #7951d9);
-  border: 1px solid #ffffff73;
+  background: #4f64e8;
+  border: 0;
   border-radius: 50%;
-  box-shadow:
-    inset 0 2px 5px #fff6,
-    inset 0 -4px 9px #293b9d66,
-    0 6px 22px #324ab852;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  box-shadow: none;
+  transition: background-color 160ms ease;
 }
 
 .assistant-orb:hover {
-  box-shadow: inset 0 2px 5px #fff6, 0 8px 26px #324ab875;
-  transform: translateY(-3px);
+  background: #4053cb;
 }
 
 .assistant-orb:focus-visible {
@@ -504,10 +503,47 @@ function viewRecord(path: string) {
 }
 
 .assistant-orb:active {
-  transform: scale(0.95);
+  background: #3546b3;
+}
+
+:global(.assistant-chat-dialog.el-dialog) {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  height: min(680px, calc(100dvh - 48px));
+  margin: 0;
+  border: 1px solid var(--el-border-color);
+  border-radius: 16px;
+}
+
+:global(.assistant-chat-dialog .el-dialog__body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.assistant-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  flex-shrink: 0;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: auto;
+  background: var(--el-bg-color);
 }
 
 @media (max-width: 640px) {
+  :global(.assistant-chat-dialog.el-dialog) {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    height: min(640px, calc(100dvh - 32px));
+  }
+
   .assistant-orb {
     right: max(16px, env(safe-area-inset-right));
     bottom: max(16px, env(safe-area-inset-bottom));
@@ -526,6 +562,7 @@ function viewRecord(path: string) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 100%;
 }
 
 .assistant-toolbar {
@@ -562,10 +599,6 @@ function viewRecord(path: string) {
   gap: 8px;
 }
 
-.assistant-composer {
-  display: grid;
-  gap: 10px;
-}
 
 .assistant-card .assistant-toolbar {
   margin-bottom: 16px;

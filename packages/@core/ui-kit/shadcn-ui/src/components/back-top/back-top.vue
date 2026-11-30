@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const backTopStyle = computed(() => ({
-  bottom: `${props.bottom}px`,
+  bottom: `var(--vben-back-top-bottom, ${props.bottom}px)`,
   right: `${props.right}px`,
 }));
 
