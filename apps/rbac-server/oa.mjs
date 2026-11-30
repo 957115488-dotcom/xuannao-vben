@@ -551,10 +551,11 @@ export function handleOa({
   actor,
   store,
   send,
+  readOnly = false,
 }) {
   if (!path.startsWith('/api/oa/')) return false;
   // Settle expired answers before projecting training grades or accepting late submissions.
-  settleTrainingAttempts(state, actor, store);
+  if (!readOnly) settleTrainingAttempts(state, actor, store);
   const candidate = (type) => ({
     type,
     tenantId: actor.tenantId,

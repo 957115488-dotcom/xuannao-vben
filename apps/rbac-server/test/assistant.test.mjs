@@ -427,7 +427,7 @@ test('AI assistant uses real CRM authorization, persistence and isolated model t
       assert.deepEqual(
         requests.at(-1).body.tools[0].function.parameters.properties.action
           .enum,
-        ['draft', 'search'],
+        ['draft'],
       );
       const history = [
         { role: 'user', content: '你好，我叫小林' },

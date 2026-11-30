@@ -32,10 +32,11 @@ interface RecordLink {
   path: string;
 }
 interface Result {
-  action: 'draft' | 'help' | 'reply' | 'search';
+  action: 'data' | 'draft' | 'help' | 'reply' | 'search';
   message: string;
   customer?: CustomerDraft;
   items?: RecordLink[];
+  queryContext?: string;
 }
 interface Message {
   id: string;
@@ -73,7 +74,7 @@ function rememberTurn(user: string, assistant: string) {
 const messageList = ref<HTMLElement>();
 const composer = ref<InstanceType<typeof ElInput>>();
 const busy = computed(() => sending.value || saving.value);
-const chatRequest = { timeout: 40_000, assistantConversation: true };
+const chatRequest = { timeout: 75_000, assistantConversation: true };
 let generation = 0;
 async function scrollToLatest() {
   await nextTick();
@@ -314,7 +315,13 @@ async function send(text?: string) {
     } else {
       canConfirm.value = previousConfirmation;
       append('assistant', response.message, { links: response.items });
-      rememberTurn(message, response.message);
+      rememberTurn(
+        message,
+        response.action === 'data'
+          ? response.queryContext ||
+              '平台查询结果已展示。后续涉及业务数据必须重新查询，不能引用上次数据。'
+          : response.message,
+      );
     }
   } catch (error_) {
     if (current !== generation) return;

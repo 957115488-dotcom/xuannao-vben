@@ -123,7 +123,7 @@ export function assistantContext(state, actor) {
       ).values(),
     ],
     limits:
-      '页面入口不等于所有记录或所有操作的权限。管理员权限也仅限当前租户（管理员无需逐项列出权限）。普通账号每条权限的范围、动作、字段必须一起满足；未列出的字段不可读。具体记录、字段和操作始终由服务端实时校验。没有提供的资料不得猜测。当前业务工具仅支持客户查询及录入草稿，其他业务记录未查询。',
+      '页面入口不等于所有记录或所有操作的权限。管理员权限也仅限当前租户（管理员无需逐项列出权限）。普通账号每条权限的范围、动作、字段必须一起满足；未列出的字段不可读。具体记录、字段和操作始终由服务端实时校验。没有提供的资料不得猜测。业务数据需要通过 read_platform_data 按需查询；查询不代表获得写入、审批或删除能力。',
   };
   // Include underlying authorization definitions for revocations/custom scope changes,
   // but send only the digest (not grants or raw role definitions) to the browser.
