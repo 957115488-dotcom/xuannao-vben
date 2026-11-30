@@ -149,12 +149,23 @@ async function save() {
     form.apiKey = '';
     const reloaded = await load();
     window.dispatchEvent(new Event('xuannao:assistant-config-changed'));
-    if (reloaded) ElMessage.success('已保存，配置已对所有登录用户生效');
+    if (reloaded) {
+      ElMessage.success(
+        saved.value?.enabled
+          ? '配置已保存，AI 助手已启用'
+          : '配置已保存，AI 助手已停用',
+      );
+    }
   } catch (error_) {
     error.value = failureMessage(error_, '配置保存失败，请重试。');
   } finally {
     saving.value = false;
   }
+}
+async function saveAndEnable() {
+  if (busy.value || !allowed.value) return;
+  form.enabled = true;
+  await save();
 }
 async function testConnection() {
   if (busy.value || dirty.value || !saved.value?.enabled) return;
@@ -322,8 +333,26 @@ onMounted(load);
           <ElSwitch v-model="form.clearKey" aria-label="清除已保存的密钥" />
         </ElFormItem>
         <div class="settings-actions">
-          <ElButton type="primary" native-type="submit" :loading="saving">
-            保存配置
+          <ElButton
+            v-if="!form.enabled"
+            type="primary"
+            :loading="saving"
+            @click="saveAndEnable"
+          >
+            保存并启用
+          </ElButton>
+          <ElButton
+            :type="form.enabled ? 'primary' : 'default'"
+            native-type="submit"
+            :loading="saving"
+          >
+            {{
+              form.enabled
+                ? '保存配置'
+                : saved?.enabled
+                  ? '保存并停用'
+                  : '仅保存（保持停用）'
+            }}
           </ElButton>
           <ElButton
             :loading="testing"
@@ -332,7 +361,10 @@ onMounted(load);
           >
             测试已保存配置
           </ElButton>
-          <span v-if="dirty" class="field-help">保存后可测试连接</span>
+          <span v-if="!saved?.enabled" class="field-help"
+            >当前 AI 助手已停用，启用并保存后才能对话和测试连接。</span
+          >
+          <span v-else-if="dirty" class="field-help">保存后可测试连接</span>
         </div>
       </ElForm>
       <ElAlert

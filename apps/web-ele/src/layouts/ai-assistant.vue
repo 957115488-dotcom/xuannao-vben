@@ -242,7 +242,7 @@ async function send(text?: string) {
       append(
         'assistant',
         statusProblem.value ||
-          '助手暂时还没准备好，请联系管理员完成设置。你的输入已保留。',
+          'AI 助手当前已停用。请管理员进入“系统管理 → AI 接口配置”，点击“保存并启用”。你的输入已保留。',
       );
       input.value = message;
       return;
