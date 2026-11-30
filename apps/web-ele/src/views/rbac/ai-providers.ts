@@ -134,9 +134,8 @@ export const AI_PROVIDERS: AiProvider[] = [
     models: ['gpt-6.2-astra', 'gpt-6.1-terra'],
     name: 'OpenAI',
     endpoints: [{ label: '官方 API', url: 'https://api.openai.com/v1' }],
-    docsUrl:
-      'https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create',
-    note: '使用 OpenAI API 项目密钥，选择支持 Chat Completions 和工具调用的模型。',
+    docsUrl: 'https://developers.openai.com/api/docs/guides/latest-model',
+    note: '使用 OpenAI API 项目密钥。官方地址自动使用 Responses 接口，支持推理模型的工具调用。',
     modelHint: '填写项目有权使用的 OpenAI 模型 ID',
   },
   {

@@ -244,8 +244,7 @@ onMounted(load);
               :href="provider.docsUrl"
               target="_blank"
               rel="noopener noreferrer"
-              >官方接入文档 ↗</a
-            >
+              >官方接入文档 ↗</a>
           </p>
         </ElFormItem>
         <ElFormItem
@@ -275,7 +274,7 @@ onMounted(load);
           />
           <p class="field-help">
             填写兼容 OpenAI 的基础地址，通常以 /v1 结尾，不包含
-            /chat/completions。
+            /chat/completions 或 /responses。
           </p>
         </ElFormItem>
         <ElFormItem label="模型名" :required="form.enabled">
@@ -305,8 +304,7 @@ onMounted(load);
               :href="provider.modelDocsUrl || provider.docsUrl"
               target="_blank"
               rel="noopener noreferrer"
-              >查看模型文档 ↗</a
-            >
+              >查看模型文档 ↗</a>
           </p>
         </ElFormItem>
         <ElFormItem label="API 密钥">
@@ -361,9 +359,7 @@ onMounted(load);
           >
             测试已保存配置
           </ElButton>
-          <span v-if="!saved?.enabled" class="field-help"
-            >当前 AI 助手已停用，启用并保存后才能对话和测试连接。</span
-          >
+          <span v-if="!saved?.enabled" class="field-help">当前 AI 助手已停用，启用并保存后才能对话和测试连接。</span>
           <span v-else-if="dirty" class="field-help">保存后可测试连接</span>
         </div>
       </ElForm>

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -509,4 +509,128 @@ test('AI assistant uses real CRM authorization, persistence and isolated model t
     beforeResponse = undefined;
     root = await login('vben');
   });
+});
+
+test('OpenAI Responses adapts natural replies and tools without weakening validation', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'xuannao-responses-'));
+  const configFile = join(directory, 'ai.local');
+  writeFileSync(
+    configFile,
+    JSON.stringify({
+      enabled: true,
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-6.2-astra',
+      apiKey: 'isolated-secret',
+    }),
+  );
+  let result = {
+    status: 'completed',
+    output: [
+      { type: 'reasoning' },
+      {
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'output_text', text: '你好，小林。' }],
+      },
+    ],
+  };
+  let modelStatus = 200;
+  const requests = [];
+  const { server, store } = createApp({
+    dbPath: ':memory:',
+    assistantOptions: {
+      configFile,
+      fetchImpl: async (url, options) => {
+        requests.push({ url, body: JSON.parse(options.body) });
+        return Response.json(result, { status: modelStatus });
+      },
+    },
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  const auth = await (
+    await fetch(`${base}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'vben', password: 'Vben#2026!' }),
+    })
+  ).json();
+  const send = async (body) => {
+    const r = await fetch(`${base}/assistant/message`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${auth.data.accessToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+    return { status: r.status, ...(await r.json()) };
+  };
+  const history = [
+    { role: 'user', content: '我叫小林' },
+    { role: 'assistant', content: '你好，小林。' },
+  ];
+  const count = store.load().resources.length;
+  const reply = await send({ message: '你好', history });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.data.message, '你好，小林。');
+  const request = requests.at(-1);
+  assert.equal(request.url, 'https://api.openai.com/v1/responses');
+  assert.equal(request.body.store, false);
+  assert.equal(request.body.parallel_tool_calls, false);
+  assert.equal(request.body.tools[0].name, 'customer_assistant');
+  assert.equal(request.body.tools[0].strict, true);
+  assert.equal(request.body.tools[0].function, undefined);
+  assert.equal(request.body.messages, undefined);
+  assert.equal(request.body.input[0].role, 'developer');
+  assert.deepEqual(request.body.input.slice(1, 3), history);
+  result = {
+    status: 'completed',
+    output: [
+      {
+        type: 'function_call',
+        name: 'customer_assistant',
+        arguments: JSON.stringify({
+          action: 'draft',
+          query: '',
+          customer: { ...empty(), name: 'Responses草稿验证' },
+        }),
+      },
+    ],
+  };
+  const draft = await send({ message: '整理客户' });
+  assert.equal(draft.status, 200);
+  assert.equal(draft.data.customer.name, 'Responses草稿验证');
+  assert.equal(store.load().resources.length, count);
+  result = {
+    status: 'completed',
+    output: [{ type: 'function_call', name: 'execute_sql', arguments: '{}' }],
+  };
+  assert.equal((await send({ message: '整理客户' })).status, 502);
+  result = {
+    status: 'incomplete',
+    output: [
+      {
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'output_text', text: '未完成回复' }],
+      },
+    ],
+  };
+  assert.equal((await send({ message: '你好' })).status, 502);
+  result = { status: 'completed', output: [null] };
+  assert.equal((await send({ message: '你好' })).status, 502);
+  modelStatus = 400;
+  result = { error: { message: 'isolated-secret' } };
+  const failed = await send({ message: '你好' });
+  assert.equal(failed.status, 502);
+  assert.ok(failed.message.includes('Responses'));
+  assert.ok(!JSON.stringify(failed).includes('isolated-secret'));
 });

@@ -6,7 +6,7 @@
 
 使用系统管理员账号登录，打开「系统管理 → AI 接口配置」：
 
-1. 选择模型厂商及服务地域，页面会填入对应基础地址；私有网关或专属域名选择「自定义」。地址不包含 `/chat/completions`。
+1. 选择模型厂商及服务地域，页面会填入对应基础地址；私有网关或专属域名选择「自定义」。地址不包含 `/chat/completions` 或 `/responses`。
 2. 在模型选择器中搜索并选择模型。未列出的新模型或专属接入点可直接输入 ID 后按回车；模型需要支持函数工具调用和本项目所用的对象结构。
 3. 填写 API 密钥；无鉴权的本机模型可以留空。本机 HTTP 地址仅支持 `localhost`、`127.0.0.1` 和 `::1`，远程地址使用 HTTPS。
 4. 点击「保存并启用」（或打开启用开关后保存），再点击「测试已保存配置」验证连接；选择「仅保存（保持停用）」只存配置，不启用助手。保存后所有登录用户无需单独配置即可使用右下角助手。停用也会对全员生效。
@@ -69,7 +69,7 @@ node --test apps/rbac-server/test/assistant.test.mjs apps/rbac-server/test/crm.t
 | 百度千帆 / 文心 | 千帆 V2 | `https://qianfan.baidubce.com/v2` | [接入文档](https://cloud.baidu.com/doc/qianfan-docs/s/Fm9l6ocai) |
 | 硅基流动 | 中国站 | `https://api.siliconflow.cn/v1` | [接入文档](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-openmanus) |
 | MiniMax | 中国站 | `https://api.minimax.cn/v1` | [接入文档](https://platform.minimax.cn/docs/api-reference/text-openai-api) |
-| OpenAI | 官方 API | `https://api.openai.com/v1` | [接入文档](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| OpenAI | 官方 API | `https://api.openai.com/v1` | [接入文档](https://developers.openai.com/api/docs/guides/latest-model) |
 | Google / Gemini | OpenAI 兼容 API | `https://generativelanguage.googleapis.com/v1beta/openai` | [接入文档](https://aistudio.google.com/docs/openai) |
 | Anthropic / Claude | OpenAI 兼容层 | `https://api.anthropic.com/v1` | [接入文档](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) |
 | xAI / Grok | 全球 | `https://api.x.ai/v1` | [接入文档](https://docs.x.ai/developers/advanced-api-usage/regions) |
@@ -95,7 +95,7 @@ DeepSeek 预设使用支持 strict 工具调用的 Beta 入口。百炼地域密
 | 百度千帆 / 文心 | `ernie-5.5-flash-preview`、`ernie-5.1` | [模型说明](https://cloud.baidu.com/doc/qianfan-docs/s/7m95lyy43) |
 | 硅基流动 | `Pro/zai-org/GLM-5.1`、`Pro/moonshotai/Kimi-K2.6` | [模型说明](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-openmanus) |
 | MiniMax | `MiniMax-M3.1-Flash`、`MiniMax-M3` | [模型说明](https://platform.minimax.cn/docs/api-reference/text-openai-api) |
-| OpenAI | `gpt-6.2-astra`、`gpt-6.1-terra` | [模型说明](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| OpenAI | `gpt-6.2-astra`、`gpt-6.1-terra` | [模型说明](https://developers.openai.com/api/docs/guides/latest-model) |
 | Google / Gemini | `gemini-4-hydrogen` | [模型说明](https://aistudio.google.com/docs/openai) |
 | Anthropic / Claude | `claude-opus-5-5` | [模型说明](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) |
 | xAI / Grok | `grok-4.7`、`grok-4.6` | [模型说明](https://docs.x.ai/developers/advanced-api-usage/regions) |
@@ -110,3 +110,9 @@ DeepSeek 预设使用支持 strict 工具调用的 Beta 入口。百炼地域密
 页面会区分连接超时、鉴权失败、模型或地址不存在、额度或限流、请求不兼容以及响应格式无效。错误文案由后端映射，不透传服务商原始错误内容，以免泄露密钥。聊天失败保留输入，不再提示与用户意图无关的客户保存结果。
 
 工具调用采用 [OpenAI 的自动选择模式](https://developers.openai.com/api/docs/guides/function-calling)，普通回复不强制调用工具。数据库保存仍必须由用户确认后走既有权限和幂等校验。
+
+## OpenAI 官方模型协议
+
+当基础地址为 `https://api.openai.com/v1` 时，后端自动调用 `/responses`，使用 Responses 的 input、函数工具格式及输出解析；其他厂商保持 Chat Completions 兼容协议。GPT-6.2 Astra / Sol 的工具调用需要 Responses，不能通过强制设置 reasoning_effort=none 解决，参见 [OpenAI 模型迁移说明](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra)。
+
+Responses 请求显式设置 store=false，并关闭并行工具调用；自然语言和工具参数分开处理，客户保存仍需用户确认。无需重新填写已有密钥或更换当前模型。

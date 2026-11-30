@@ -120,10 +120,10 @@ function validatedConfig(value) {
       )
     )
       fail(400, '接口地址需要 HTTPS；本机模型可使用 HTTP');
-    if (url.pathname.endsWith('/chat/completions'))
+    if (/\/(?:chat\/completions|responses)\/?$/.test(url.pathname))
       fail(
         400,
-        '请填写接口基础地址（通常以 /v1 结尾），不要包含 /chat/completions',
+        '请填写接口基础地址（通常以 /v1 结尾），不要包含 /chat/completions 或 /responses',
       );
   }
   if (result.enabled && (!result.baseUrl || !result.model))
@@ -308,35 +308,50 @@ export function createAssistant({
     active.add(userKey);
     try {
       let data, response;
-      try {
-        response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-          method: 'POST',
-          redirect: 'error',
-          signal: AbortSignal.timeout(30_000),
-          headers: {
-            'Content-Type': 'application/json',
-            ...(config.apiKey
-              ? { Authorization: `Bearer ${config.apiKey}` }
-              : {}),
-          },
-          body: JSON.stringify({
-            model: config.model,
-            stream: false,
-            messages: [
-              { role: 'system', content: prompt },
-              ...history,
-              {
-                role: 'user',
-                content: JSON.stringify({
-                  message: body.message,
-                  currentDraft: draft,
-                }),
-              },
-            ],
-            tools: [tool],
-            tool_choice: 'auto',
+      const endpoint = new URL(config.baseUrl);
+      const useResponses =
+        endpoint.origin === 'https://api.openai.com' &&
+        endpoint.pathname === '/v1';
+      const messages = [
+        { role: useResponses ? 'developer' : 'system', content: prompt },
+        ...history,
+        {
+          role: 'user',
+          content: JSON.stringify({
+            message: body.message,
+            currentDraft: draft,
           }),
-        });
+        },
+      ];
+      const modelRequest = {
+        model: config.model,
+        stream: false,
+        tool_choice: 'auto',
+        ...(useResponses
+          ? {
+              input: messages,
+              tools: [{ type: 'function', ...tool.function }],
+              store: false,
+              parallel_tool_calls: false,
+            }
+          : { messages, tools: [tool] }),
+      };
+      try {
+        response = await fetchImpl(
+          `${config.baseUrl}/${useResponses ? 'responses' : 'chat/completions'}`,
+          {
+            method: 'POST',
+            redirect: 'error',
+            signal: AbortSignal.timeout(30_000),
+            headers: {
+              'Content-Type': 'application/json',
+              ...(config.apiKey
+                ? { Authorization: `Bearer ${config.apiKey}` }
+                : {}),
+            },
+            body: JSON.stringify(modelRequest),
+          },
+        );
         if (!response.ok) {
           let message = '模型服务暂时不可用，请稍后重试。';
           if (response.status === 401 || response.status === 403)
@@ -348,8 +363,7 @@ export function createAssistant({
             message =
               '模型服务额度不足或请求限流，请管理员检查额度，或稍后重试。';
           else if (response.status === 400 || response.status === 422)
-            message =
-              '模型服务不接受当前请求，请检查模型是否支持 Chat Completions 和工具调用。';
+            message = `模型服务不接受当前请求，请检查模型是否支持 ${useResponses ? 'Responses' : 'Chat Completions'} 和工具调用。`;
           await response.body?.cancel();
           fail(502, message);
         }
@@ -382,7 +396,35 @@ export function createAssistant({
       actor = authorize();
       state = store.load();
       if (!readConfig().enabled) fail(503, 'AI 助手已停用，请联系管理员。');
-      const modelMessage = data?.choices?.[0]?.message;
+      let modelMessage = data?.choices?.[0]?.message;
+      if (useResponses) {
+        if (
+          data?.status !== 'completed' ||
+          !Array.isArray(data.output) ||
+          !data.output.every(plain)
+        )
+          fail(502, '模型未完成回复，请稍后重试。');
+        const texts = data.output
+          .filter(
+            (item) => item.type === 'message' && item.role === 'assistant',
+          )
+          .flatMap((item) => (Array.isArray(item.content) ? item.content : []))
+          .filter(
+            (item) =>
+              plain(item) &&
+              item.type === 'output_text' &&
+              typeof item.text === 'string',
+          )
+          .map((item) => item.text);
+        modelMessage = {
+          content: texts.join('\n'),
+          tool_calls: data.output
+            .filter((item) => item.type === 'function_call')
+            .map((item) => ({
+              function: { name: item.name, arguments: item.arguments },
+            })),
+        };
+      }
       const calls = modelMessage?.tool_calls;
       if (calls === undefined || (Array.isArray(calls) && calls.length === 0)) {
         if (
