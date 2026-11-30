@@ -7,6 +7,10 @@ import { intakeCustomer, canIntakeOwnCustomer } from '../crm.mjs';
 import { fullFields } from '../engine.mjs';
 import { customerRecovery } from '../customer-recovery.mjs';
 import {
+  isPlaceholder,
+  customerMissingQuestion,
+} from '../assistant-quality.mjs';
+import {
   publicProfile,
   safePublicUrl,
   separateCustomerDraft,
@@ -175,6 +179,18 @@ test('public enrichment requires retrieved sources and never merges ambiguous co
     'https://user:pass@company.example',
   ])
     assert.equal(safePublicUrl(url), undefined);
+});
+
+test('unknown values become questions rather than customer facts, with writable fields only', () => {
+  for (const value of ['待补充', '未知', '暂无', 'TBD', 'N/A'])
+    assert.equal(isPlaceholder(value), true);
+  assert.equal(isPlaceholder('采购数量待确认，已联系王经理'), false);
+  const question = customerMissingQuestion(
+    { name: '已知客户', industry: '待补充' },
+    ['name', 'industry', 'address'],
+  );
+  assert.match(question, /行业、公司地址/);
+  assert.ok(!question.includes('企业邮箱'));
 });
 
 test('new customer drafts do not inherit another customer contact, while completing the same draft preserves it', () => {

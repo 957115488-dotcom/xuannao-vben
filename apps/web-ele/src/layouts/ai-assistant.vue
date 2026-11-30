@@ -329,7 +329,11 @@ async function send(text?: string) {
         (!!draft.value.contactName?.trim() ||
           !(draft.value.contactPhone || draft.value.contactPosition));
       const draftMessage = response.requiresClarification
-        ? `${response.message}\n你已提供的资料已保留，暂未保存。`
+        ? describeCustomer(
+            draft.value,
+            false,
+            `${response.message}\n你已提供的资料已保留，暂未保存。`,
+          )
         : `${response.action === 'research' ? `${response.message}\n\n` : ''}${describeCustomer(draft.value, response.saveRequested && complete)}`;
       append('assistant', draftMessage, {
         confirmation:

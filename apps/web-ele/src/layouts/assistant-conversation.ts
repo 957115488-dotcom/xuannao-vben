@@ -7,6 +7,10 @@ const labels: Record<string, string> = {
   customerSource: '来源',
   phone: '企业电话',
   email: '企业邮箱',
+  address: '公司地址',
+  website: '企业网站',
+  taxNo: '统一社会信用代码',
+  customerCode: '内部客户编号',
   contactName: '联系人',
   contactPhone: '联系人电话',
   contactPosition: '联系人职务',
@@ -22,7 +26,11 @@ export function conversationCommand(message: string) {
   return 'message';
 }
 
-export function describeCustomer(draft: CustomerDraft, saving = false) {
+export function describeCustomer(
+  draft: CustomerDraft,
+  saving = false,
+  question?: string,
+) {
   const lines = Object.entries(labels)
     .filter(([key]) => draft[key]?.trim())
     .map(([key, label]) => `${label}：${draft[key]}`);
@@ -40,5 +48,5 @@ export function describeCustomer(draft: CustomerDraft, saving = false) {
   )
     questions.push('联系人怎么称呼？');
   if (questions.length > 0) missing = questions.join('\n');
-  return `${lines.length > 0 ? `我整理好了：\n${lines.join('\n')}\n\n` : ''}${missing}`;
+  return `${lines.length > 0 ? `我整理好了：\n${lines.join('\n')}\n\n` : ''}${question || missing}`;
 }

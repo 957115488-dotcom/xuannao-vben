@@ -48,4 +48,21 @@ describe('assistant conversational customer intake', () => {
     expect(describeCustomer(draft, true)).toContain('正在录入');
     expect(describeCustomer(draft, true)).not.toContain('回复“确认保存”');
   });
+  it('shows supplied archive fields with a missing-information question instead of confirming early', () => {
+    const message = describeCustomer(
+      {
+        name: '客户甲',
+        address: '杭州',
+        website: 'https://example.com',
+        taxNo: '用户提供的登记号码',
+      },
+      false,
+      '请补充联系人姓名。',
+    );
+    expect(message).toContain('公司地址：杭州');
+    expect(message).toContain('企业网站：https://example.com');
+    expect(message).toContain('统一社会信用代码：用户提供的登记号码');
+    expect(message).toContain('请补充联系人姓名');
+    expect(message).not.toContain('确认录入');
+  });
 });

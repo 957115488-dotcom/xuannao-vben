@@ -1,3 +1,5 @@
+import { isPlaceholder } from './assistant-quality.mjs';
+
 const customerFields = [
   'name',
   'industry',
@@ -5,6 +7,10 @@ const customerFields = [
   'customerSource',
   'phone',
   'email',
+  'address',
+  'website',
+  'taxNo',
+  'customerCode',
   'notes',
   'contactName',
   'contactPhone',
@@ -36,7 +42,7 @@ export const publicCustomerTool = {
   function: {
     name: 'lookup_customer_public_info',
     description:
-      '查找用户明确提供的企业的公开资料，补充行业、地区、企业官网电话和邮箱；不会保存。不要检索个人联系方式、内部需求或业务记录。公开资料补充后需用户核对。',
+      '查找用户明确提供的企业公开资料，补充行业、地区、公司地址、企业官网、统一社会信用代码、企业电话和邮箱；不会保存。不检索个人联系方式、内部需求或业务记录。公开资料补充后需用户核对。',
     strict: true,
     parameters: {
       type: 'object',
@@ -81,7 +87,7 @@ export const publicProfileSchema = {
     },
     fields: {
       type: 'array',
-      maxItems: 4,
+      maxItems: 7,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -89,7 +95,15 @@ export const publicProfileSchema = {
         properties: {
           field: {
             type: 'string',
-            enum: ['industry', 'region', 'phone', 'email'],
+            enum: [
+              'industry',
+              'region',
+              'phone',
+              'email',
+              'address',
+              'website',
+              'taxNo',
+            ],
           },
           value: { type: 'string' },
           sourceUrl: { type: 'string' },
@@ -136,16 +150,25 @@ export function publicProfile(data, content) {
     typeof parsed.question !== 'string' ||
     parsed.question.length > 1000 ||
     !Array.isArray(parsed.fields) ||
-    parsed.fields.length > 4
+    parsed.fields.length > 7
   )
     throw new Error('Invalid public profile');
   const fields = parsed.matched
     ? parsed.fields
         .filter(
           (item) =>
-            ['industry', 'region', 'phone', 'email'].includes(item.field) &&
+            [
+              'industry',
+              'region',
+              'phone',
+              'email',
+              'address',
+              'website',
+              'taxNo',
+            ].includes(item.field) &&
             typeof item.value === 'string' &&
             item.value.trim() &&
+            !isPlaceholder(item.value) &&
             item.value.length <= 200 &&
             typeof item.sourceTitle === 'string' &&
             item.sourceTitle.length <= 200 &&

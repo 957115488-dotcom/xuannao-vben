@@ -724,6 +724,49 @@ test('OpenAI Responses adapts natural replies and tools without weakening valida
   });
   assert.ok(!JSON.stringify(publicRequest).includes('内部采购需求'));
   assert.ok(!JSON.stringify(publicRequest).includes('用户提供的电话'));
+  const lookupResult = result;
+  result = {
+    status: 'completed',
+    output: [
+      {
+        type: 'function_call',
+        name: 'customer_assistant',
+        arguments: JSON.stringify({
+          action: 'save',
+          destination: 'mine',
+          query: '',
+          allowIncomplete: false,
+          customer: {
+            ...empty(),
+            name: '缺项客户',
+            industry: '待补充',
+            address: '未知',
+            website: '暂无',
+          },
+        }),
+      },
+    ],
+  };
+  const incomplete = await send({ message: '帮我录入缺项客户' });
+  assert.equal(incomplete.status, 200);
+  assert.equal(incomplete.data.saveRequested, false);
+  assert.equal(incomplete.data.requiresClarification, true);
+  assert.equal(incomplete.data.customer.industry, '');
+  assert.match(incomplete.data.message, /公司地址/);
+  const rejected = await fetch(`${base}/assistant/customers`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${auth.data.accessToken}`,
+    },
+    body: JSON.stringify({
+      requestId: randomUUID(),
+      customer: { name: '占位客户', industry: '待补充' },
+    }),
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(store.load().resources.length, count);
+  result = lookupResult;
   beforeResearch = () => store.db.exec('DELETE FROM sessions');
   assert.equal((await send({ message: '核实公开资料核验企业' })).status, 401);
 });
