@@ -7,7 +7,7 @@ import {
 
 describe('assistant conversational customer intake', () => {
   it('only treats explicit standalone confirmation as a save command', () => {
-    for (const text of ['确认保存', '确认录入。', ' 保存！ '])
+    for (const text of ['确认保存', '确认录入。', ' 保存！ ', '录入'])
       expect(conversationCommand(text)).toBe('save');
     for (const text of [
       '不要确认保存',

@@ -12,6 +12,8 @@ const labels = {
   contactName: '联系人姓名',
   contactPhone: '联系人电话',
   contactPosition: '联系人职务',
+  contactEmail: '联系人邮箱',
+  contactRole: '联系人业务角色',
   notes: '具体需求或背景',
 };
 

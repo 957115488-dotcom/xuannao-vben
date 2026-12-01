@@ -197,7 +197,10 @@ async function saveCustomer() {
   }
   if (
     !customer.contactName?.trim() &&
-    (customer.contactPhone || customer.contactPosition)
+    (customer.contactPhone ||
+      customer.contactPosition ||
+      customer.contactEmail ||
+      customer.contactRole)
   ) {
     append('assistant', '联系人怎么称呼？补充姓名后就可以保存了。');
     return;
@@ -327,7 +330,12 @@ async function send(text?: string) {
         !response.requiresClarification &&
         !!draft.value.name?.trim() &&
         (!!draft.value.contactName?.trim() ||
-          !(draft.value.contactPhone || draft.value.contactPosition));
+          !(
+            draft.value.contactPhone ||
+            draft.value.contactPosition ||
+            draft.value.contactEmail ||
+            draft.value.contactRole
+          ));
       const draftMessage = response.requiresClarification
         ? describeCustomer(
             draft.value,

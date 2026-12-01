@@ -82,16 +82,47 @@ export function saveCustomerUpdate(store, actor, draft, payload, requestId) {
     }
     if (hash(row) !== draft.version)
       fail(409, '客户资料或归属已变化，请重新读取后补全，避免覆盖他人修改。');
-    if (payload.contacts)
-      fail(
-        400,
-        '已有客户的联系人请通过客户档案中的“维护联系人”操作，本次未保存。',
-      );
     const patch = Object.fromEntries(
       Object.entries(payload).filter(
         ([key, value]) => value && value !== row[key],
       ),
     );
+    if (payload.contacts) {
+      if (!writable.includes('contacts'))
+        fail(403, '没有维护这家客户联系人的权限，本次未保存。');
+      const contacts = structuredClone(row.contacts || []);
+      for (const incoming of payload.contacts) {
+        const matching = contacts
+          .map((contact, index) => ({ contact, index }))
+          .filter(
+            ({ contact }) => contact.name.trim() === incoming.name.trim(),
+          );
+        if (matching.length > 1)
+          fail(
+            409,
+            '存在多个同名联系人，请在客户档案核对具体联系人，本次未保存。',
+          );
+        if (
+          contacts.some(
+            (contact) =>
+              contact.name.trim() !== incoming.name.trim() &&
+              ((incoming.phone && contact.phone === incoming.phone) ||
+                (incoming.email && contact.email === incoming.email)),
+          )
+        )
+          fail(
+            409,
+            '该电话或邮箱已登记在另一位联系人名下，请核对姓名，本次未保存。',
+          );
+        const values = Object.fromEntries(
+          Object.entries(incoming).filter(([, value]) => value),
+        );
+        if (matching.length === 1)
+          contacts[matching[0].index] = { ...matching[0].contact, ...values };
+        else contacts.push(values);
+      }
+      patch.contacts = contacts;
+    }
     if (Object.keys(patch).length === 0)
       fail(400, '还没有新的客户资料可保存，请补充资料或先查询公开信息。');
     if (Object.keys(patch).some((key) => !writable.includes(key)))

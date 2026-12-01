@@ -15,6 +15,8 @@ const customerFields = [
   'contactName',
   'contactPhone',
   'contactPosition',
+  'contactEmail',
+  'contactRole',
 ];
 // A new enterprise must not inherit the previous draft's private/contact fields.
 export function separateCustomerDraft(previous, supplied, message) {
