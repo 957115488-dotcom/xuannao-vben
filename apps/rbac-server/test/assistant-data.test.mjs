@@ -194,7 +194,7 @@ test('all data readers are read-only, tenant scoped and share page permissions',
     assert.ok(!JSON.stringify(leads).includes('HIDDEN_LEAD'));
     const payslips = run(query('payroll.slips'));
     assert.equal(payslips.total, 1);
-    assert.equal(payslips.items[0].netPay, 8888);
+    assert.equal(payslips.items[0].netPay, 88.88);
     assert.ok(!JSON.stringify(payslips).includes('OTHER_PAYROLL'));
     assert.ok(!JSON.stringify(payslips).includes('UNPUBLISHED_PAYROLL'));
     assert.ok(run(query('system.users')).error);

@@ -1,3 +1,4 @@
+import { assistantValues } from './assistant-values.mjs';
 import { createHash } from 'node:crypto';
 import { BUSINESS_MODULES } from './business-model.mjs';
 import { HR_MODULES } from './hr-model.mjs';
@@ -114,7 +115,13 @@ export const DATASETS = [
   ].map(([key, title]) => ({
     key: `system.${key}`,
     title,
-    page: `/rbac/${key}`,
+    page: {
+      users: '/rbac/organization/users',
+      roles: '/rbac/access/roles',
+      depts: '/rbac/organization/departments',
+      grants: '/rbac/access/grants',
+      audit: '/rbac/audit',
+    }[key],
     family: 'system',
     local: true,
   })),
@@ -128,8 +135,13 @@ export const dataTool = {
     parameters: {
       type: 'object',
       additionalProperties: false,
-      required: ['queries'],
+      required: ['queries', 'continueOperations'],
       properties: {
+        continueOperations: {
+          type: 'boolean',
+          description:
+            '本次查询是为了继续新增、修改、删除或流程操作时为true；仅查询展示时false。',
+        },
         queries: {
           type: 'array',
           minItems: 1,
@@ -400,7 +412,7 @@ export function readPlatformData(store, actor, queries) {
       let budget = 0;
       let truncated = false;
       for (const row of payload.items) {
-        let item = sanitize(row);
+        let item = sanitize(assistantValues(dataset.key, row));
         let size = JSON.stringify(item).length;
         if (size > 8000) {
           const compact = {};

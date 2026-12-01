@@ -1,3 +1,5 @@
+import { validatePassword } from './password-policy.mjs';
+import { operationSnapshot } from './assistant-operations.mjs';
 import { createAssistant } from './assistant.mjs';
 import { businessErrorMessage } from './business-i18n.mjs';
 import {migrateResearch} from './research-migration.mjs';
@@ -51,17 +53,6 @@ const fail = (status, message) => { throw Object.assign(new Error(message), { st
 const string = (value, max = 200) => typeof value === 'string' && value.length <= max;
 function required(value, label, max = 100) { if (!string(value, max) || !value.trim()) fail(400, `${label}不能为空且不能超过 ${max} 字符`); return value.trim(); }
 const safeUser = u => { const { passwordHash, ...safe } = u; return safe; };
-function validatePassword(password) {
-  if (
-    password.length < 8 ||
-    !/[a-z]/.test(password) ||
-    !/[A-Z]/.test(password) ||
-    !/[0-9]/.test(password) ||
-    !/[^A-Za-z0-9]/.test(password)
-  ) {
-    fail(400, '新密码至少 8 位，且需包含大写字母、小写字母、数字和特殊字符');
-  }
-}
 function fieldPolicy(input = {}, fields = FIELDS) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail(400, '字段策略格式错误');
   for (const key of Object.keys(input)) if (!fields.includes(key)) fail(400, `未知字段：${key}`);
@@ -181,12 +172,22 @@ export function createApp({ dbPath, testFixtures = false, assistantOptions } = {
       const session = token && store.db.prepare('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(token), Date.now());
       actor = session && state.users.find(u => u.id === session.userId && u.enabled);
       if (!actor) fail(401, '请重新登录');
-      if (await handleAssistant({path,method,body,actor,store,send,authorize:()=>{
+      if (await handleAssistant({path,method,body,actor,store,send,callNative:async(nativePath,nativeMethod='GET',nativeBody,precondition)=>{
+        if(!/^\/api\/(rbac|business|finance|oa|notifications|crm)(\/|$)/.test(nativePath)||nativePath.includes('..')||nativePath.includes('#'))fail(400,'操作地址无效');
+        const response=await fetch('http://127.0.0.1:'+server.address().port+nativePath,{method:nativeMethod,redirect:'error',signal:AbortSignal.timeout(30000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(precondition?{'X-AI-Precondition':JSON.stringify(precondition)}:{})},...(nativeMethod==='GET'?{}:{body:JSON.stringify(nativeBody||{})})});
+        const result=await response.json();
+        if(!response.ok||result.code!==0)fail(response.ok?400:response.status,result.message||'业务操作失败');
+        return result.data;
+      },authorize:()=>{
         const freshSession=store.db.prepare('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(token),Date.now());
         const freshActor=freshSession&&store.load().users.find(u=>u.id===freshSession.userId&&u.enabled);
         if(!freshActor)fail(401,'登录已过期，请重新登录');
         return freshActor;
       }})) return;
+      if(req.headers['x-ai-precondition'] && method!=='GET') {
+        let expected;try{expected=JSON.parse(req.headers['x-ai-precondition']);}catch{fail(400,'记录校验参数无效');}
+        if(operationSnapshot(store,actor,expected.dataset,expected.recordId).version!==expected.version)fail(409,'记录已更新，请重新读取并确认');
+      }
       if (path === '/api/auth/change-password' && method === 'POST') {
         const previous = required(body.currentPassword, '当前密码', 128);
         const password = required(body.newPassword, '新密码', 128);

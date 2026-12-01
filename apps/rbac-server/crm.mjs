@@ -52,7 +52,7 @@ export function intakeCustomer(store, actor, body, requestId, destination = 'poo
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId))) fail(400, '提交标识无效');
   const fingerprint = createHash('sha256').update(JSON.stringify(Object.entries(destination==='mine'?{...body,destination}:body).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
   const state = store.load();
-    const allowed=['name','industry','region','customerSource','customerLevel','customerPhase','phone','email','notes','contacts','customerCode','taxNo','address','website'];
+    const allowed=['name','industry','region','customerSource','customerLevel','customerPhase','phone','email','notes','contacts','customerCode','taxNo','address','website','financePartnerId','customerTags','nextReviewDate','budget','cost'];
     if(Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'录入字段无效');
     const name=text(body.name,'客户名称');
     if(name.length>200)fail(400,'客户名称最多200字');
@@ -62,7 +62,8 @@ export function intakeCustomer(store, actor, body, requestId, destination = 'poo
       const row={id:nextId(),type:'customer',tenantId:actor.tenantId,ownerId:actor.id,deptId:actor.deptId,status:'active',customerPhase:'潜在客户',customerLevel:'一般客户',...body,name,customerPool:'公海',customerRevision:0};
       const permitted=writableFields(rulesFor(current,actor,row,'create'));
       if(!permitted.includes('name')||Object.keys(body).some(key=>!permitted.includes(key)))fail(403,'没有录入这些客户资料的权限');
-      for(const key of Object.keys(body).filter(key=>key!=='contacts'))if(typeof body[key]!=='string'||body[key].length>(key==='notes'?2000:200))fail(400,'客户字段格式无效');
+      for(const key of ['budget','cost'])if(key in body && (typeof body[key]!=='number'||!Number.isFinite(body[key])||body[key]<0||body[key]>1e12))fail(400,'金额必须是有效非负数');
+      for(const key of Object.keys(body).filter(key=>!['contacts','budget','cost'].includes(key)))if(typeof body[key]!=='string'||body[key].length>(key==='notes'?2000:200))fail(400,'客户字段格式无效');
       if (requestId) {
         const previous = store.db.prepare('SELECT target,detail FROM audit WHERE tenantId=? AND actor=? AND action IN (?,?) AND detail LIKE ?').get(actor.tenantId, actor.username, 'AI助手录入公海客户', 'AI助手录入本人客户', requestId + ':%');
         if (previous) {

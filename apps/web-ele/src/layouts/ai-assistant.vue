@@ -31,8 +31,34 @@ interface RecordLink {
   name: string;
   path: string;
 }
+interface OperationItem {
+  index: number;
+  operationId: string;
+  label: string;
+  dataset: string;
+  operation: string;
+  recordId: string;
+  changes: { field: string; value: unknown }[];
+  secretFields: string[];
+}
+interface LoginCredential {
+  username: string;
+  password: string;
+}
 interface Result {
-  action: 'data' | 'draft' | 'help' | 'reply' | 'research' | 'search';
+  credentials?: LoginCredential[];
+  action:
+    | 'data'
+    | 'draft'
+    | 'help'
+    | 'operations'
+    | 'receipt'
+    | 'reply'
+    | 'research'
+    | 'search';
+  planId?: string;
+  operations?: OperationItem[];
+  autoExecute?: boolean;
   message: string;
   customer?: CustomerDraft;
   items?: RecordLink[];
@@ -42,11 +68,14 @@ interface Result {
   sources?: { title: string; url: string }[];
 }
 interface Message {
+  credentials?: LoginCredential[];
   id: string;
   role: 'assistant' | 'user';
   text: string;
   links?: RecordLink[];
   confirmation?: string;
+  operationPlan?: string;
+  operations?: OperationItem[];
   sources?: { title: string; url: string }[];
 }
 const access = useAccessStore();
@@ -71,6 +100,9 @@ const status = ref<Status>();
 const contextVersion = ref('');
 const canConfirm = ref(false);
 const requestId = ref('');
+const operationPlan = ref('');
+const executionPending = ref(false);
+const operationSecrets = ref<Record<string, { password: string }>>({});
 const pendingPayload = ref<{ requestId: string; customer: CustomerDraft }>();
 const messages = ref<Message[]>([]);
 const history = ref<{ role: 'assistant' | 'user'; content: string }[]>([]);
@@ -89,7 +121,7 @@ const messageList = ref<HTMLElement>();
 const composer = ref<InstanceType<typeof ElInput>>();
 const busy = computed(() => sending.value || saving.value);
 const chatRequest = { timeout: 75_000, assistantConversation: true };
-const modelRequest = { ...chatRequest, timeout: 140_000 };
+const modelRequest = { ...chatRequest, timeout: 240_000 };
 let generation = 0;
 async function scrollToLatest() {
   await nextTick();
@@ -114,6 +146,9 @@ watch(
     history.value = [];
     draft.value = undefined;
     requestId.value = '';
+    operationPlan.value = '';
+    executionPending.value = false;
+    operationSecrets.value = {};
     canConfirm.value = false;
     pendingPayload.value = undefined;
     input.value = '';
@@ -136,6 +171,10 @@ async function refreshStatus() {
       messages.value = [];
       draft.value = undefined;
       canConfirm.value = false;
+      if (!executionPending.value) {
+        operationPlan.value = '';
+        operationSecrets.value = {};
+      }
       // Preserve the idempotency key if a previous save is still unconfirmed.
       if (!pendingPayload.value) requestId.value = '';
       append(
@@ -257,6 +296,85 @@ async function saveCustomer() {
     saving.value = false;
   }
 }
+function displayValue(value: unknown): string {
+  if (value === '' || value === null) return '（清空）';
+  if (value === 'mine') return '我的客户';
+  if (value === 'pool') return '公海客户';
+  if (Array.isArray(value))
+    return value.length
+      ? value.map((item) => displayValue(item)).join('\n')
+      : '（清空列表）';
+  if (typeof value === 'object' && value) {
+    const labels: Record<string, string> = {
+      name: '名称',
+      phone: '电话',
+      email: '邮箱',
+      position: '职务',
+      role: '角色',
+      quantity: '数量',
+      price: '单价',
+      amount: '金额',
+      date: '日期',
+    };
+    return Object.entries(value)
+      .filter(([, item]) => item !== '' && item !== null)
+      .map(([key, item]) => (labels[key] || key) + '：' + displayValue(item))
+      .join('；');
+  }
+  return String(value);
+}
+async function executeOperations(cancel = false) {
+  if (!operationPlan.value) return;
+  const current = generation;
+  saving.value = true;
+  executionPending.value = true;
+  try {
+    const result = await requestClient.post<Result>(
+      '/assistant/operations',
+      {
+        planId: operationPlan.value,
+        confirm: !cancel,
+        cancel,
+        ...(cancel ? {} : { secrets: operationSecrets.value }),
+      },
+      { ...chatRequest, timeout: 240_000 },
+    );
+    if (current !== generation) return;
+    append('assistant', result.message, {
+      links: result.items,
+      credentials: result.credentials,
+    });
+    rememberTurn(
+      cancel ? '取消当前操作清单' : '执行当前操作清单',
+      result.message,
+    );
+    operationPlan.value = '';
+    executionPending.value = false;
+    operationSecrets.value = {};
+    window.dispatchEvent(new CustomEvent('xuannao:assistant-record-saved'));
+  } catch (error) {
+    if (current !== generation) return;
+    const statusCode = (error as { response?: { status?: number } }).response
+      ?.status;
+    const detail = (error as { response?: { data?: { message?: string } } })
+      .response?.data?.message;
+    const stillRunning = statusCode === 409 && detail?.includes('仍在执行');
+    if (statusCode && statusCode < 500 && !stillRunning) {
+      executionPending.value = false;
+      if (statusCode === 404 || statusCode === 409) {
+        operationPlan.value = '';
+        operationSecrets.value = {};
+      }
+    }
+    append(
+      'assistant',
+      detail ||
+        '尚未收到操作结果。请点击确认执行查询同一份清单的结果，不会重复执行已完成项。',
+    );
+  } finally {
+    saving.value = false;
+  }
+}
 async function send(text?: string) {
   if (busy.value) return;
   const message = (text ?? input.value).trim();
@@ -265,6 +383,29 @@ async function send(text?: string) {
   const command = conversationCommand(message);
   append('user', message);
   input.value = '';
+  if (
+    executionPending.value &&
+    operationPlan.value &&
+    !['retry', 'save'].includes(command) &&
+    !/^(确认执行|执行|确认)$/.test(message)
+  ) {
+    append(
+      'assistant',
+      '上一份操作结果尚未核对。请先回复“重试”查询同一清单的结果，避免重复执行。',
+    );
+    input.value = message;
+    return;
+  }
+  if (
+    operationPlan.value &&
+    (command === 'save' ||
+      command === 'retry' ||
+      command === 'cancel' ||
+      /^(确认执行|执行|确认)$/.test(message))
+  ) {
+    await executeOperations(command === 'cancel');
+    return;
+  }
   if (pendingPayload.value) {
     if (command === 'save' || command === 'retry') await saveCustomer();
     else {
@@ -314,12 +455,38 @@ async function send(text?: string) {
         message,
         contextVersion: status.value.contextVersion,
         history: history.value,
+        ...(operationPlan.value ? { planId: operationPlan.value } : {}),
         ...(draft.value ? { draft: draft.value } : {}),
       },
       modelRequest,
     );
     if (current !== generation) return;
     if (
+      response.action === 'operations' &&
+      response.planId &&
+      response.operations
+    ) {
+      if (operationPlan.value)
+        await requestClient.post(
+          '/assistant/operations',
+          { planId: operationPlan.value, cancel: true },
+          chatRequest,
+        );
+      operationPlan.value = response.planId;
+      operationSecrets.value = Object.fromEntries(
+        response.operations
+          .filter((item) => item.secretFields.includes('password'))
+          .map((item) => [item.operationId, { password: '' }]),
+      );
+      draft.value = undefined;
+      canConfirm.value = false;
+      append('assistant', response.message, {
+        operationPlan: response.planId,
+        operations: response.operations,
+      });
+      rememberTurn(message, response.message);
+      if (response.autoExecute) await executeOperations();
+    } else if (
       (response.action === 'draft' || response.action === 'research') &&
       response.customer
     ) {
@@ -445,6 +612,25 @@ function viewRecord(path: string) {
         >
           <div class="assistant-bubble">
             <p>{{ message.text }}</p>
+            <div v-if="message.credentials?.length">
+              <p>
+                已创建员工登录账号。请妥善交付初始密码，聊天关闭后请勿依赖此处保管。
+              </p>
+              <label
+                v-for="credential in message.credentials"
+                :key="credential.username"
+              >
+                {{ credential.username }} 初始密码（不会发送给模型）
+                <ElInput
+                  :model-value="credential.password"
+                  type="password"
+                  show-password
+                  readonly
+                  autocomplete="off"
+                  aria-label="员工初始密码"
+                />
+              </label>
+            </div>
             <div v-if="message.links?.length" class="assistant-links">
               <button
                 v-for="(link, index) in message.links"
@@ -465,6 +651,68 @@ function viewRecord(path: string) {
                 rel="noopener noreferrer"
                 class="text-primary"
                 >公开资料来源 {{ index + 1 }}：{{ source.title }}</a>
+            </div>
+            <div
+              v-if="message.operations?.length"
+              class="assistant-operation-details"
+            >
+              <details
+                v-for="item in message.operations"
+                :key="item.operationId"
+                :open="
+                  item.secretFields.length > 0 &&
+                  message.operationPlan === operationPlan
+                "
+              >
+                <summary>
+                  {{ item.index }}. {{ item.operation }}{{ item.dataset }}：{{
+                    item.label
+                  }}
+                </summary>
+                <dl>
+                  <template v-for="change in item.changes" :key="change.field">
+                    <dt>{{ change.field }}</dt>
+                    <dd>{{ displayValue(change.value) }}</dd>
+                  </template>
+                </dl>
+                <label
+                  v-if="
+                    item.secretFields.includes('password') &&
+                    operationSecrets[item.operationId] &&
+                    message.operationPlan === operationPlan
+                  "
+                >
+                  新账号初始密码（仅提交服务端，不发送给模型）
+                  <ElInput
+                    v-model="operationSecrets[item.operationId]!.password"
+                    type="password"
+                    show-password
+                    autocomplete="new-password"
+                    aria-label="新账号初始密码"
+                  />
+                </label>
+              </details>
+              <div
+                v-if="message.operationPlan === operationPlan"
+                class="assistant-operation-actions"
+              >
+                <button
+                  class="assistant-confirm"
+                  type="button"
+                  :disabled="busy"
+                  @click="executeOperations()"
+                >
+                  确认执行
+                </button>
+                <button
+                  class="assistant-confirm"
+                  type="button"
+                  :disabled="busy"
+                  @click="executeOperations(true)"
+                >
+                  取消操作
+                </button>
+              </div>
             </div>
             <button
               v-if="
@@ -731,5 +979,33 @@ function viewRecord(path: string) {
     width: 54px;
     height: 54px;
   }
+}
+</style>
+
+<style scoped>
+.assistant-operation-details {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.assistant-operation-details details {
+  padding: 8px 0;
+  border-top: 1px solid var(--el-border-color);
+}
+
+.assistant-operation-details dt {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.assistant-operation-details dd {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.assistant-operation-actions {
+  display: flex;
+  gap: 8px;
 }
 </style>
