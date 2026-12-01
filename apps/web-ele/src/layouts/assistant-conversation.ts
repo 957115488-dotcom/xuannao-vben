@@ -34,9 +34,14 @@ export function describeCustomer(
   const lines = Object.entries(labels)
     .filter(([key]) => draft[key]?.trim())
     .map(([key, label]) => `${label}：${draft[key]}`);
-  const destination =
+  let destination =
     draft.destination === 'mine' ? '我的客户（由你负责）' : '公海';
-  lines.push(`归属：${destination}`);
+  if (draft.existingId) destination = '原客户档案';
+  lines.push(
+    draft.existingId
+      ? '操作：补全现有客户资料，保留原归属'
+      : `归属：${destination}`,
+  );
   let missing = saving
     ? `正在录入${destination}…`
     : `确认录入${destination}吗？回复“确认保存”即可，也可以继续补充或修改。`;
