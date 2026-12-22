@@ -44,7 +44,7 @@
     "@vueuse/core": "catalog:",
     "dayjs": "catalog:",
     "element-plus": "catalog:",
-    "fflate": "0.8.3",
+    "fflate": "0.8.4",
     "pinia": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"
